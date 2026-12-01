@@ -33,7 +33,13 @@ async function pagesOf(sub, b) {
 
 const shortTitle = t => { const m = String(t).match(/Zivilrecht\s+([IVX]+)/i); return m ? 'ZR ' + m[1] : t.length > 30 ? t.slice(0, 28) + '…' : t; };
 const roman = t => { const m = String(t).match(/Zivilrecht\s+([IVX]+)\b/); if (!m) return 99; const v = { I: 1, V: 5, X: 10 }; let n = 0; for (let i = 0; i < m[1].length; i++) { const a = v[m[1][i]], c = v[m[1][i + 1]] || 0; n += a < c ? -a : a; } return n; };
-const searchBooks = sub => sub.books.filter(b => b.chapters?.length && bookRole(b) !== 'aus').sort((a, b) => roman(a.title) - roman(b.title));
+const searchBooks = sub => {
+  const list = sub.books.filter(b => b.chapters?.length && bookRole(b) !== 'aus');
+  const key = b => norm(b.title || '').replace(/\s+/g, ' ').trim();
+  const has = b => b.chapters.some(c => c.summary);
+  // gleiche Bücher (alte Auflage) nur einmal – die aufbereitete Fassung gewinnt
+  return list.filter(b => has(b) || !list.some(o => o !== b && key(o) === key(b) && has(o))).sort((a, b) => roman(a.title) - roman(b.title));
+};
 
 export function searchView(el, subId) {
   const sub = store.subject(subId);
@@ -89,7 +95,7 @@ export function searchView(el, subId) {
     chapters.sort((x, y) => y.score - x.score);
     const top = chapters.filter((c, i) => i < 5 && c.score >= chapters[0].score * 0.3);
     const rank = new Map(top.map((c, i) => [c.c, (top.length - i) / top.length]));
-    for (const h of all) h.score = h.count * 2 + h.headHits * 8 + (rank.get(h.ch) || 0) * 15 + (h.p.low.includes(terms[0] + ' ist') || h.p.low.includes('versteht man') ? 2 : 0);
+    for (const h of all) h.score = h.count * 2 + h.headHits * 8 + (rank.get(h.ch) || 0) * 40 + (h.p.low.includes(terms[0] + ' ist') || h.p.low.includes('versteht man') ? 2 : 0);
     const snippet = (p, max = 2) => {
       const out = [];
       let from = 0;
