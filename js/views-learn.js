@@ -90,6 +90,7 @@ export function mountQuiz(el, sub, chapterIds, { title = '', count = 8 } = {}) {
       if (ok) right++;
       const cid = q.kapitelId && findChapter(sub, q.kapitelId) ? q.kapitelId : chapterIds[0];
       addLevel(perChapter, cid, q, ok);
+      if (!ok) import('./training.js').then(T => T.autoFehler({ chId: cid, q: q.frage, a: `Richtig: ${q.opts.find(o => o.ok)?.text || ''}\n${q.erklaerung || ''}${q.seite ? ` [S. ${String(q.seite).replace(/^\[|\]$|^S\.\s*/g, '')}]` : ''}`, src: 'Multiple Choice' })).catch(() => {});
       if (!ok) addMistake({ subId: sub.id, chapterId: cid, chapterTitle: findChapter(sub, cid)?.chapter.title, question: q.frage, yourAnswer: q.opts[k].text, correct: q.opts.find(o => o.ok)?.text, explanation: q.erklaerung });
       el.querySelectorAll('.mc-option').forEach((b, j) => { b.disabled = true; if (q.opts[j].ok) b.classList.add('correct'); else if (j === k) b.classList.add('wrong'); });
       const praise = cheer(ok ? 1 : 0);

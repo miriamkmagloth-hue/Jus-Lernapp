@@ -336,3 +336,33 @@ body.has-player .app { padding-bottom: 170px; }
 .search-top { padding: 10px 0; border-top: 1px solid rgba(0,0,0,.07); }
 .search-top.first { border-top: 0; padding-top: 2px; }
 .search-top.first strong { font-size: 1.05rem; }
+
+/* Fallprüfungs-Training */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid #d9cdef; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: .85rem; cursor: pointer; color: inherit; }
+.chip.on { background: #c9b8f0; border-color: #a996e0; font-weight: 600; }
+.kn-row { display: grid; grid-template-columns: minmax(120px, 1.3fr) 2fr 48px; align-items: center; gap: 8px; padding: 5px 0; text-decoration: none; color: inherit; }
+.kn-name { font-size: .88rem; }
+.kn-bar { display: block; height: 10px; background: #f1ecfa; border-radius: 6px; overflow: hidden; }
+.kn-bar.big { height: 14px; margin: 10px 0 4px; }
+.kn-bar > span { display: block; height: 100%; border-radius: 6px; transition: width .4s; }
+.kn-pct { font-size: .82rem; text-align: right; font-weight: 600; }
+.fk-progress { height: 5px; background: #f1ecfa; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.fk-progress > span { display: block; height: 100%; background: linear-gradient(90deg, #c9b8f0, #f3b6cf); }
+.fk-card { min-height: 50vh; }
+.fk-front { font-size: 1.08rem; margin: 12px 0; line-height: 1.5; }
+.fk-front p { margin: 0 0 8px; }
+.fk-back { background: #faf7ff; border-left: 4px solid #c9b8f0; border-radius: 10px; padding: 10px 12px; margin-top: 12px; line-height: 1.5; }
+.fk-back p { margin: 0 0 6px; } .fk-back ul { margin: 4px 0 6px; padding-left: 20px; }
+.kodex-weg { background: #eef7ff; border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: .9rem; }
+.fk-grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.fk-grades .btn { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; font-size: .9rem; }
+.fk-grades .btn span { font-size: .7rem; opacity: .8; font-weight: 400; }
+.fk-grades .g0 { background: #f7c4cf; color: #5a1f2c; } .fk-grades .g1 { background: #fbe0b5; color: #5a3a0c; } .fk-grades .g2 { background: #cdeccf; color: #1f4d24; } .fk-grades .g3 { background: #c6def7; color: #173a5c; }
+.fk-item { border-top: 1px solid rgba(0,0,0,.06); padding: 6px 0; } .fk-item summary { cursor: pointer; font-size: .9rem; }
+.netz { display: grid; gap: 8px; margin-top: 8px; }
+.netz-item { background: #fff8ee; border: 1px solid #f3dfbd; border-radius: 10px; padding: 8px 10px; }
+.gz-tree ul { list-style: none; padding-left: 16px; margin: 4px 0; border-left: 2px solid #ece4fa; }
+.gz-tree > ul { border: 0; padding-left: 0; }
+.gz-tree li { margin: 5px 0; }
+.gz-t { font-weight: 600; } .gz-p { font-size: .8rem; background: #f3ecfb; border-radius: 8px; padding: 1px 6px; }

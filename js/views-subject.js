@@ -467,6 +467,7 @@ ${clip(await chapterText(store.subject(subId), chId), 60000)}`,
       onAnswer: answer => {
         const r = /^\s*✅/.test(answer) ? 1 : /^\s*🟡/.test(answer) ? 0.5 : /^\s*❌/.test(answer) ? 0 : null;
         if (r != null) { recordLevelResult(chId, { basis: [r, 1] }, 'minifall'); cheer(r); }
+        if (r === 0) { const msgs = chRef?.miniChat || []; const lastQ = [...msgs].reverse().find(m => m.role === 'assistant' && /Fall|Sachverhalt|\?/.test(m.content) && m.content !== answer)?.content || ''; import('./training.js').then(T => T.autoFehler({ chId, q: (lastQ.split('\n').filter(Boolean).slice(-4).join('\n') || 'Mini-Fall').slice(0, 600), a: answer.replace(/^\s*❌\s*/, '').slice(0, 1500), src: 'Mini-Fall' })).catch(() => {}); }
       },
       placeholder: 'Deine Lösung (Ergebnis + kurze Begründung) …',
       emptyText: 'Tippe auf „Ersten Mini-Fall“, um zu starten.',

@@ -145,6 +145,7 @@ export function normalizeSubject(sub) {
     rulingMeta: sub.rulingMeta || { lastCheck: null, norms: [] },
     lastScan: sub.lastScan || null,
     kompakt: sub.kompakt || null,
+    training: sub.training || null,
     chat: Array.isArray(sub.chat) ? sub.chat.slice(-60) : []
   };
 }

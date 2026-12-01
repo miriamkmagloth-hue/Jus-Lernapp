@@ -67,6 +67,7 @@ function mergeSubjects(base = [], other = []) {
       altklausuren: mergeList(s.altklausuren, x.altklausuren, 'fileId', (a, b) => a.analysis && !b.analysis),
       rulings: mergeList(s.rulings, x.rulings, 'id', (a, b) => (a.head && !b.head) || (a.summary && !b.summary) || (a.erkl && !b.erkl) || (a.chapterIds?.length && !b.chapterIds?.length)),
       kompakt: (x.kompakt?.at || 0) > (s.kompakt?.at || 0) ? x.kompakt : s.kompakt,
+      training: (x.training?.at || 0) > (s.training?.at || 0) ? x.training : s.training,
       chat: (x.chat || []).length > (s.chat || []).length ? x.chat : s.chat,
     };
   });
@@ -90,6 +91,14 @@ function mergeProgress(a = {}, b = {}) {
   for (const [k, n] of Object.entries(a.poolSeen || {})) out.poolSeen[k] = Math.max(n, out.poolSeen[k] || 0);
   const union = (x = [], y = [], key = 'at') => { const seen = new Set(x.map(i => JSON.stringify([i?.[key], i?.question || i?.id || '']))); return [...x, ...y.filter(i => !seen.has(JSON.stringify([i?.[key], i?.question || i?.id || ''])))]; };
   for (const k of ['mistakes', 'sessions', 'quizzes', 'cases', 'orals']) if (Array.isArray(a[k]) || Array.isArray(b[k])) out[k] = union(a[k], b[k]);
+  // Training: pro Karte der zuletzt geübte Stand; eigene Karten vereinigen
+  out.fk = { ...(b.fk || {}), ...(a.fk || {}) };
+  for (const [k, x] of Object.entries(b.fk || {})) { const y = a.fk?.[k]; if (y && (x.last || 0) > (y.last || 0)) out.fk[k] = x; }
+  const byId = new Map();
+  for (const c of [...(b.fkUser || []), ...(a.fkUser || [])]) { const o = byId.get(c.id); if (!o || (c.deleted && !o.deleted)) byId.set(c.id, c); }
+  out.fkUser = [...byId.values()];
+  out.fkFocus = a.fkFocus || b.fkFocus || [];
+  out.fkLog = union(a.fkLog, b.fkLog).slice(-3000);
   for (const k of Object.keys(b)) if (!(k in out)) out[k] = b[k];
   return out;
 }

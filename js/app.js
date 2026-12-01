@@ -28,7 +28,12 @@ const routes = [
   [/^#\/fach\/([^/]+)\/fall(?:\/([^/]+))?$/, learn.caseView, 'faecher'],
   [/^#\/fach\/([^/]+)\/simulation\/([^/]+)$/, learn.oralView, 'faecher'],
   [/^#\/fach\/([^/]+)(?:\/([^/]+))?$/, subj.subjectView, 'faecher'],
-  [/^#\/karten(?:\/([^/]+))?$/, learn.cardsView, 'karten'],
+  [/^#\/karten$/, el => import('./views-train.js').then(m => m.trainHome(el)), 'karten'],
+  [/^#\/karten\/lernen\/([^/]+)$/, (el, mode) => import('./views-train.js').then(m => m.sessionView(el, mode)), 'karten'],
+  [/^#\/karten\/thema\/([^/]+)$/, (el, id) => import('./views-train.js').then(m => m.topicView(el, id)), 'karten'],
+  [/^#\/karten\/fehler$/, el => import('./views-train.js').then(m => m.fehlerList(el)), 'karten'],
+  [/^#\/karten\/gesetz$/, el => import('./views-train.js').then(m => m.gesetzView(el)), 'karten'],
+  [/^#\/begriffskarten(?:\/([^/]+))?$/, learn.cardsView, 'karten'],
   [/^#\/statistik$/, main.statsView, 'statistik'],
   [/^#\/fehlerbuch$/, main.mistakesView, 'statistik'],
   [/^#\/einstellungen$/, main.settingsView, 'einstellungen'],
@@ -73,8 +78,8 @@ window.addEventListener('hashchange', () => render());
 document.addEventListener('click', e => {
   const c = e.target.closest('.cite');
   if (!c) return;
-  const m = (location.hash || '').match(/^#\/fach\/([^/]+)(?:\/(kapitel|skript)\/([^/]+))?/);
-  if (!m) return;
+  let m = (location.hash || '').match(/^#\/fach\/([^/]+)(?:\/(kapitel|skript)\/([^/]+))?/);
+  if (!m) { const chid = c.closest('[data-chid]')?.dataset.chid; const sub = chid && store.state.subjects.find(s => s.books.some(b => b.chapters?.some(x => x.id === chid))); if (!sub) return; m = [null, sub.id, null, null]; }
   const chId = c.closest('[data-chid]')?.dataset.chid || (m[2] === 'kapitel' ? m[3] : '');
   openPages({ subId: m[1], chId, fileId: m[2] === 'skript' ? m[3] : '', ref: (c.textContent.match(/\[[^\]]*\]/) || [c.textContent])[0] });
 });
