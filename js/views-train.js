@@ -23,7 +23,8 @@ const TYP = { ag: '§ Anspruchsgrundlage', vor: '🧩 Voraussetzungen', fall: '�
 const colorOf = p => p >= 75 ? '#9fdba8' : p >= 50 ? '#f6d77a' : p >= 25 ? '#f7c08a' : '#f3a9b9';
 
 function noTraining(el) {
-  el.innerHTML = `<div class="card"><h3>Fallprüfungs-Training</h3><p class="small">Die Trainingskarten werden gerade vorbereitet.</p><a class="btn secondary small" href="#/begriffskarten">Zu den Begriffs-Karteikarten</a></div>`;
+  el.innerHTML = `<div class="card small muted">Lade die Trainingskarten …</div>`;
+  T.ensureTraining().then(ok => { if (T.training()) { window.dispatchEvent(new HashChangeEvent('hashchange')); } else el.innerHTML = `<div class="card"><h3>Fallprüfungs-Training</h3><p class="small">Die Trainingskarten konnten nicht geladen werden. Bitte prüfe die Internetverbindung und lade die App neu.</p></div>`; });
 }
 
 // ---------- Start ----------
@@ -204,4 +205,30 @@ export async function importView(el, key) {
   } catch (e) {
     el.innerHTML = `<div class="card"><div class="notice err">Das hat nicht geklappt: ${esc(e.message)}</div><p class="small">Bitte lade die App einmal neu und öffne den Link nochmal.</p></div>`;
   }
+}
+
+// ---------- Kasten auf der Übersicht ----------
+export async function homeWidget(box) {
+  let tr = T.training();
+  if (!tr) { box.innerHTML = '<div class="card small muted">Lade die Trainingskarten …</div>'; await T.ensureTraining(); tr = T.training(); }
+  if (!tr) { box.innerHTML = ''; return; }
+  const draw = () => {
+    const foc = T.focus(), cnt = T.todayCounts();
+    const ready = tr.topics.filter(t => T.topicStats(t.id).total > 0);
+    const show = [...new Set([...foc, ...ready.map(t => t.id)])].map(T.topicById).filter(Boolean).slice(0, 6);
+    box.innerHTML = `<div class="card pastel-card pc-0">
+      <h3 style="margin-top:0">📚 Heute lerne ich …</h3>
+      <div class="chips">${ready.map(t => `<button class="chip ${foc.includes(t.id) ? 'on' : ''}" data-focus="${t.id}">${esc(t.name)}</button>`).join('')}</div>
+      <div class="tiny muted" style="margin-top:6px">${foc.length ? 'Neue Karten kommen aus den markierten Themen, Wiederholungen aus allen.' : 'Tippe an, womit du dich heute beschäftigst.'}</div>
+      <div class="row" style="margin-top:10px;gap:8px">
+        <a class="btn" href="#/karten/lernen/mix">▶ Lernen <span class="tiny">(${cnt.due} fällig · ${Math.min(cnt.fresh, 12)} neu)</span></a>
+        <a class="btn secondary small" href="#/karten/lernen/kodex">📕 Kodex</a>
+        <button class="btn secondary small" data-addf>❌ Fehler eintragen</button>
+      </div>
+      <div style="margin-top:12px">${show.map(t => { const s = T.topicStats(t.id); return `<a class="kn-row" href="#/karten/thema/${t.id}"><span class="kn-name">${esc(t.name)}</span><span class="kn-bar"><span style="width:${s.pct}%;background:${colorOf(s.pct)}"></span></span><span class="kn-pct">${s.total ? s.pct + ' %' : '–'}</span></a>`; }).join('')}</div>
+      <a class="tiny" href="#/karten">Alle Themen, Wissensstand & Fehlerkartei ›</a></div>`;
+    box.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => { const id = b.dataset.focus; const f = T.focus(); T.setFocus(f.includes(id) ? f.filter(x => x !== id) : [...f, id]); draw(); });
+    box.querySelector('[data-addf]').onclick = () => addFehler(draw);
+  };
+  draw();
 }

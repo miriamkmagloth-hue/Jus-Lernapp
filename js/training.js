@@ -110,3 +110,19 @@ export function autoFehler({ chId, q, a, src }) {
   if (userCards().some(c => !c.deleted && c.q === q)) return;
   addUserCard({ t, q, a, typ: 'fehler', src });
 }
+
+// Kartenpaket automatisch laden/aktualisieren (liegt verschlüsselt neben der App)
+const PACK_KEY = '4ZVd10sYY67Mk8n63gUaIeFCy6QBEdrBIUQgfSoE+/E=';
+export async function ensureTraining() {
+  try {
+    const sub = trainSub() || store.state.subjects.find(s => /bürgerlich/i.test(s.name)) || store.state.subjects[0];
+    if (!sub) return false;
+    const res = await fetch('/import.bin', { cache: 'no-store' }); if (!res.ok) return false;
+    const buf = new Uint8Array(await res.arrayBuffer());
+    const k = await crypto.subtle.importKey('raw', Uint8Array.from(atob(PACK_KEY), c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+    const data = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, k, buf.slice(12))));
+    if (sub.training && (sub.training.at || 0) >= (data.at || 0)) return false;
+    store.update(s => { const x = s.subjects.find(y => y.id === sub.id); x.training = data; if (!s.progress.fkFocus) s.progress.fkFocus = []; });
+    return true;
+  } catch (e) { console.warn('Kartenpaket', e); return false; }
+}

@@ -37,6 +37,7 @@ export function dashboard(el) {
     el.innerHTML = html; bind(el); return;
   }
 
+  html += `<div data-train-home></div>`;
   // Heute: frei / krank / überspringen
   const off = offReason(todayIso());
   html += off
@@ -80,6 +81,7 @@ export function dashboard(el) {
 
   html += `<h2>Fächer</h2><div class="grid2">` + st.subjects.map(s => subjectCard(s)).join('') + `</div>`;
   el.innerHTML = html; bind(el);
+  const th = el.querySelector('[data-train-home]'); if (th) import('./views-train.js').then(m => m.homeWidget(th)).catch(e => console.warn(e));
 }
 
 function subjectCard(s) {

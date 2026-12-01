@@ -215,6 +215,8 @@ async function start() {
       try { await syncOnStart(); softRender(); autoUpdate(); } catch (e) { console.warn(e); }
     }
   }
+  // Trainingskarten laden bzw. aktualisieren
+  import('./training.js').then(T => T.ensureTraining()).then(ch => { if (ch) softRender(); }).catch(() => {});
   // Hintergrund-Aufträge (Lehrbücher) abholen – auch wenn die App zwischendurch zu war
   const poll = () => pollBatches((b, ok, failed) => { toast(`„${b.title}“: ${ok} Kapitel fertig${failed ? `, ${failed} fehlgeschlagen` : ''}`, 6000); softRender(); }).catch(e => console.warn(e));
   setTimeout(poll, 3000);
