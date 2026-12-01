@@ -333,3 +333,6 @@ body.has-player .app { padding-bottom: 170px; }
 .search-book summary { cursor: pointer; list-style: none; }
 .search-hit mark { background: #fff0a8; color: inherit; border-radius: 3px; padding: 0 1px; }
 .search-hit:hover { background: #faf6ff; }
+.search-top { padding: 10px 0; border-top: 1px solid rgba(0,0,0,.07); }
+.search-top.first { border-top: 0; padding-top: 2px; }
+.search-top.first strong { font-size: 1.05rem; }
