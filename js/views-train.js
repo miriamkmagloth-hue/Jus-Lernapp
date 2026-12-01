@@ -187,3 +187,21 @@ export function gesetzView(el) {
     <div class="card gz-tree"><ul>${tr.gesetz.tree.map(node).join('')}</ul></div>
     ${tr.gesetz.tipps ? `<div class="card"><h3 style="margin-top:0">Tipps fürs Suchen</h3>${fmt(tr.gesetz.tipps)}</div>` : ''}`;
 }
+
+// ---------- Kartenpaket einspielen (Link mit Schlüssel) ----------
+export async function importView(el, key) {
+  setTitle('Karten einspielen');
+  el.innerHTML = '<div class="card">Spiele die neuen Karten ein …</div>';
+  try {
+    const buf = new Uint8Array(await (await fetch('/import.bin', { cache: 'no-store' })).arrayBuffer());
+    const k = await crypto.subtle.importKey('raw', Uint8Array.from(atob(decodeURIComponent(key)), c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+    const data = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, k, buf.slice(12))));
+    const sub = T.trainSub() || store.state.subjects.find(s => /bürgerlich/i.test(s.name)) || store.state.subjects[0];
+    if (!sub) throw new Error('Kein Fach gefunden.');
+    const before = sub.training?.cards?.length || 0;
+    store.update(s => { const x = s.subjects.find(y => y.id === sub.id); x.training = data; if (!s.progress.fkFocus?.length && data.focus) s.progress.fkFocus = data.focus; });
+    el.innerHTML = `<div class="card pastel-card pc-2"><h3>✅ Karten eingespielt</h3><p>${data.cards.length} Karten in ${data.topics.length} Themen${before ? ` (vorher ${before})` : ''}. Dein Lernstand bleibt erhalten.</p><a class="btn" href="#/karten">Zum Training</a></div>`;
+  } catch (e) {
+    el.innerHTML = `<div class="card"><div class="notice err">Das hat nicht geklappt: ${esc(e.message)}</div><p class="small">Bitte lade die App einmal neu und öffne den Link nochmal.</p></div>`;
+  }
+}
