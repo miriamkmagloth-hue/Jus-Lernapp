@@ -137,7 +137,7 @@ export function sessionView(el, mode = 'mix') {
     const c = queue[i], st = T.fk()[c.id];
     const topicName = T.topicById(c.t)?.name || '';
     const isK = c.typ === 'kodex';
-    el.innerHTML = `<div class="fk-progress"><span style="width:${Math.round(100 * done / total)}%"></span></div>
+    el.innerHTML = `<div data-no-rerender hidden></div><div class="fk-progress"><span style="width:${Math.round(100 * done / total)}%"></span></div>
       <div class="card fk-card" data-chid="${c.ch || ''}">
         <div class="row between tiny muted"><span>${TYP[c.typ] || ''} · ${esc(topicName)}</span><span>${st?.last ? 'Wiederholung' : 'neu'} · ${Math.min(i + 1, total)}/${total}</span></div>
         <div class="fk-front">${fmt(c.q)}</div>
@@ -244,7 +244,7 @@ export async function akView(el, anchor) {
   if (!ak) { el.innerHTML = '<div class="card small muted">Lade das Skript …</div>'; await T.ensureTraining(); ak = T.akSkript(); }
   if (!ak) { el.innerHTML = '<div class="card">Das Skript konnte nicht geladen werden – bitte App neu laden.</div>'; return; }
   if (!document.getElementById('akFonts')) { const l = document.createElement('link'); l.id = 'akFonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;700&display=swap'; document.head.appendChild(l); }
-  el.innerHTML = `<div class="row no-print" style="gap:6px;margin-bottom:8px"><a class="btn ghost small" href="#/">‹ Übersicht</a><button class="btn secondary small" data-print>Drucken / PDF</button></div><div class="ak-host"></div>`;
+  el.innerHTML = `<div class="row no-print" style="gap:6px;margin-bottom:8px"><a class="btn ghost small" href="#/">‹ Übersicht</a><button class="btn secondary small" data-print>Drucken / PDF</button></div><div class="ak-host" data-no-rerender></div>`;
   const host = el.querySelector('.ak-host');
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${ak.css}

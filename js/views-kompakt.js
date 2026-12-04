@@ -25,7 +25,7 @@ export function kompaktView(el, subId, fileId) {
   const f = filterState[subId] ?? 2;
   const chs = b.chapters.filter(isStudyChapter).map(c => ({ c, k: K.chapters[c.id] || { s: 0 } }));
   const shown = chs.filter(x => (x.k.s || 0) >= f);
-  let html = `<div class="card no-print"><div class="row between"><div><div class="item-title">🎯 Prüfungs-Kompakt</div><div class="small muted">Das Klausurnötige aus jedem Kapitel – gewichtet danach, wie oft es in den Altklausuren vorkam.</div></div>
+  let html = `<div data-no-rerender hidden></div><div class="card no-print"><div class="row between"><div><div class="item-title">🎯 Prüfungs-Kompakt</div><div class="small muted">Das Klausurnötige aus jedem Kapitel – gewichtet danach, wie oft es in den Altklausuren vorkam.</div></div>
       <div class="row"><a class="btn ghost small" href="#/fach/${subId}/stoff">‹ Lehrbuch</a><a class="btn secondary small" href="#/fach/${subId}/kompakt/analyse">📊 Klausur-Analyse</a>${audioSupported() ? '<button class="btn secondary small" data-a="listen">🎧 Anhören</button>' : ''}<button class="btn secondary small" data-a="print">Drucken / PDF</button></div></div>
       <div class="tabs" style="margin-top:10px">${books.map(x => `<a class="tab ${x.fileId === b.fileId ? 'active' : ''}" href="#/fach/${subId}/kompakt/${x.fileId}">${esc(shortTitle(x.title))}</a>`).join('')}</div>
       <div class="row small" style="margin-top:8px;gap:6px"><span class="muted">Zeigen:</span>${[[3, '★★★ nur Klassiker'], [2, 'ab ★★'], [0, 'alle Kapitel']].map(([v, l]) => `<button class="btn ${f === v ? '' : 'ghost'} small" data-f="${v}">${l}</button>`).join('')}<span class="muted">${shown.length} von ${chs.length} Kapiteln</span></div></div>`;

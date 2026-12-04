@@ -51,7 +51,7 @@ export function searchView(el, subId) {
       <div class="small muted">Durchsucht den vollständigen Text deiner Lehrbücher – kostenlos, direkt auf dem Gerät. Mehrere Wörter = alle müssen auf derselben Seite vorkommen. Mit „Anführungszeichen“ suchst du eine genaue Wortfolge.</div>
       <form data-form class="row" style="margin-top:10px;gap:6px;flex-wrap:nowrap"><input type="search" data-q placeholder="z. B. Sicherungszession, „Zug um Zug“, Transmission …" value="${esc(st.q)}" style="flex:1" autofocus><button class="btn">Suchen</button></form>
       <div class="row small" style="margin-top:8px;gap:6px"><span class="muted">In:</span><select data-scope><option value="">allen Büchern</option>${books.map(b => `<option value="${b.fileId}" ${st.scope === b.fileId ? 'selected' : ''}>${esc(shortTitle(b.title))}</option>`).join('')}</select></div></div>
-    <div data-res></div>`;
+    <div data-res data-no-rerender></div>`;
   const res = el.querySelector('[data-res]');
   const run = async () => {
     const raw = st.q.trim();
