@@ -44,6 +44,7 @@ export function trainHome(el) {
       <div class="row" style="margin-top:12px;gap:8px">
         <a class="btn" href="#/karten/lernen/mix">▶ Lernen starten <span class="tiny">(${cnt.due} fällig · ${Math.min(cnt.fresh, 12)} neu)</span></a>
         <a class="btn secondary" href="#/karten/lernen/kodex">📕 Kodex-Training</a>
+        <a class="btn secondary" href="#/skript-ak">📘 Falllösungs-Skript</a>
       </div>
     </div>
     <div class="card">
@@ -107,7 +108,7 @@ export function topicView(el, id) {
       <h3>${esc(t.name)}</h3>${t.info ? `<div class="small">${fmt(t.info)}</div>` : ''}
       <div class="kn-bar big"><span style="width:${s.pct}%;background:${colorOf(s.pct)}"></span></div>
       <div class="tiny muted">${s.pct} % · ${s.seen} von ${s.total} Karten gelernt${s.due ? ` · ${s.due} fällig` : ''}</div>
-      <div class="row" style="margin-top:10px;gap:8px"><a class="btn" href="#/karten/lernen/thema-${id}">▶ Nur dieses Thema lernen</a>${chs.map(x => `<a class="btn secondary small" href="#/fach/${sub.id}/kapitel/${x.c.id}">📘 ${esc(x.c.title.replace(/^(\d+)\.\s*Kapitel:\s*/, 'Kap. $1 '))}</a>`).join('')}</div></div>
+      <div class="row" style="margin-top:10px;gap:8px"><a class="btn" href="#/karten/lernen/thema-${id}">▶ Nur dieses Thema lernen</a>${akAnchorFor(id) ? `<a class="btn secondary small" href="#/skript-ak/${akAnchorFor(id)}">📘 Im Falllösungs-Skript</a>` : ''}${chs.map(x => `<a class="btn secondary small" href="#/fach/${sub.id}/kapitel/${x.c.id}">📘 ${esc(x.c.title.replace(/^(\d+)\.\s*Kapitel:\s*/, 'Kap. $1 '))}</a>`).join('')}</div></div>
     ${(t.netz || []).length ? `<div class="card"><h3 style="margin-top:0">🔗 Was hängt damit zusammen?</h3><div class="small muted">Diese Fragen tauchen in Fällen zusammen mit ${esc(t.name)} auf:</div>
       <div class="netz">${t.netz.map(n => `<div class="netz-item" data-chid="${n.ch || ''}"><div><strong>${inline(n.titel)}</strong>${n.to && T.topicById(n.to) ? ` <a class="tiny" href="#/karten/thema/${n.to}">→ ${esc(T.topicById(n.to).name)}</a>` : ''}</div><div class="small">${inline(n.text)}</div></div>`).join('')}</div></div>` : ''}
     <div class="card"><h3 style="margin-top:0">Karten (${cs.length})</h3>${cs.map(c => `<details class="fk-item"><summary><span class="tiny muted">${TYP[c.typ] || ''}</span> ${esc(c.q.split('\n')[0].slice(0, 140))}</summary><div class="fk-back small">${fmt(c.a)}${c.weg ? `<div class="kodex-weg">${fmt('🧭 ' + c.weg)}</div>` : ''}${c.s ? `<div class="tiny"><span class="cite">[${esc(c.s)}]</span></div>` : ''}</div></details>`).join('')}</div>`;
@@ -224,6 +225,7 @@ export async function homeWidget(box) {
         <a class="btn" href="#/karten/lernen/mix">▶ Lernen <span class="tiny">(${cnt.due} fällig · ${Math.min(cnt.fresh, 12)} neu)</span></a>
         <a class="btn secondary small" href="#/karten/lernen/kodex">📕 Kodex</a>
         <button class="btn secondary small" data-addf>❌ Fehler eintragen</button>
+        <a class="btn secondary small" href="#/skript-ak">📘 Falllösungs-Skript</a>
       </div>
       <div style="margin-top:12px">${show.map(t => { const s = T.topicStats(t.id); return `<a class="kn-row" href="#/karten/thema/${t.id}"><span class="kn-name">${esc(t.name)}</span><span class="kn-bar"><span style="width:${s.pct}%;background:${colorOf(s.pct)}"></span></span><span class="kn-pct">${s.total ? s.pct + ' %' : '–'}</span></a>`; }).join('')}</div>
       <a class="tiny" href="#/karten">Alle Themen, Wissensstand & Fehlerkartei ›</a></div>`;
@@ -231,4 +233,40 @@ export async function homeWidget(box) {
     box.querySelector('[data-addf]').onclick = () => addFehler(draw);
   };
   draw();
+}
+
+// ---------- Falllösungs-Skript (AK Riedler) ----------
+const TOPIC_AK = { vertrag: 'k3', willen: 'k3', vertretung: 'k3', verzug: 'k4', unmoegl: 'k4', gewl: 'k4', vertraege: 'k4', se: 'k5', gehilfen: 'k5', sebt: 'k5', ekhg: 'k5', phg: 'k5', bereicherung: 'k6', zession: 'k7', aufrechnung: 'k7', buergschaft: 'k7', anweisung: 'k7', eigentum: 'k8', ev: 'k8', pfand: 'k7', grundbuch: 'k8', nachbar: 'k8', erbfolge: 'k10', testament: 'k10', pflichtteil: 'k10', erbschaft: 'k10' };
+export const akAnchorFor = t => TOPIC_AK[t] || null;
+export async function akView(el, anchor) {
+  setTitle('Falllösungs-Skript');
+  let ak = T.akSkript();
+  if (!ak) { el.innerHTML = '<div class="card small muted">Lade das Skript …</div>'; await T.ensureTraining(); ak = T.akSkript(); }
+  if (!ak) { el.innerHTML = '<div class="card">Das Skript konnte nicht geladen werden – bitte App neu laden.</div>'; return; }
+  if (!document.getElementById('akFonts')) { const l = document.createElement('link'); l.id = 'akFonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;700&display=swap'; document.head.appendChild(l); }
+  el.innerHTML = `<div class="row no-print" style="gap:6px;margin-bottom:8px"><a class="btn ghost small" href="#/">‹ Übersicht</a><button class="btn secondary small" data-print>Drucken / PDF</button></div><div class="ak-host"></div>`;
+  const host = el.querySelector('.ak-host');
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>${ak.css}
+    a.norm{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+    .wrap{padding-left:16px;padding-right:16px}.headwrap{padding-left:16px;padding-right:16px}
+    nav{top:60px;max-height:calc(100vh - 140px)}</style>${ak.html}`;
+  // §-Verweise anklickbar machen (öffnet den Gesetzestext wie überall in der App)
+  const walker = document.createTreeWalker(root.querySelector('main') || root, NodeFilter.SHOW_TEXT);
+  const nodes = []; while (walker.nextNode()) { const n = walker.currentNode; if (/§|Art\.?\s*\d/.test(n.nodeValue) && !n.parentElement.closest('a,code')) nodes.push(n); }
+  for (const n of nodes) { const span = document.createElement('span'); span.innerHTML = enrich(esc(n.nodeValue)); n.replaceWith(span); }
+  const go = id => { const t = root.getElementById(id); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' }); };
+  root.addEventListener('click', async e => {
+    const a = e.target.closest('a');
+    if (!a) return;
+    const h = a.getAttribute('href') || '';
+    if (h.startsWith('#') && !h.startsWith('#/')) { e.preventDefault(); go(h.slice(1)); return; }
+    if (a.classList.contains('norm') && a.dataset.para) {
+      e.preventDefault();
+      const { openLaw } = await import('./law.js');
+      openLaw({ para: a.dataset.para, law: a.dataset.law, kind: a.dataset.kind || 'para', context: (a.closest('li,p,td') || a.parentElement).textContent, subId: T.trainSub()?.id, href: a.href });
+    }
+  });
+  el.querySelector('[data-print]').onclick = () => window.print();
+  if (anchor) setTimeout(() => go(anchor), 100);
 }

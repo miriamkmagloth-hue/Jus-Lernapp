@@ -32,6 +32,7 @@ const routes = [
   [/^#\/karten\/lernen\/([^/]+)$/, (el, mode) => import('./views-train.js').then(m => m.sessionView(el, mode)), 'karten'],
   [/^#\/karten\/thema\/([^/]+)$/, (el, id) => import('./views-train.js').then(m => m.topicView(el, id)), 'karten'],
   [/^#\/karten\/fehler$/, el => import('./views-train.js').then(m => m.fehlerList(el)), 'karten'],
+  [/^#\/skript-ak(?:\/([^/]+))?$/, (el, a) => import('./views-train.js').then(m => m.akView(el, a)), 'faecher'],
   [/^#\/import\/(.+)$/, (el, key) => import('./views-train.js').then(m => m.importView(el, key)), 'karten'],
   [/^#\/karten\/gesetz$/, el => import('./views-train.js').then(m => m.gesetzView(el)), 'karten'],
   [/^#\/begriffskarten(?:\/([^/]+))?$/, learn.cardsView, 'karten'],
