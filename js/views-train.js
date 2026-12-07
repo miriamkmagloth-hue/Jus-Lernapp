@@ -261,6 +261,7 @@ export async function akView(el, anchor) {
     mark.note-hl{background:#ffe679;border-radius:3px;padding:0 2px}
     .note-badge{display:inline-flex;align-items:center;gap:3px;margin-left:6px;border:1.5px solid #f0c64a;background:#fff6c9;border-radius:12px;padding:0 8px;font:600 13px/1.6 Nunito,system-ui,sans-serif;cursor:pointer;color:#5c4a12;vertical-align:middle}
     .note-print{display:none}
+    .note-orphans{margin-top:40px;padding:14px;border:2px dashed #f0c64a;border-radius:16px}.note-orphans .note-print{border:1.5px solid #f0c64a;background:#fff8d6;border-radius:10px;padding:6px 10px;margin:8px 0;white-space:normal}
     .note-focus{outline:2.5px solid #f0c64a;outline-offset:3px;border-radius:6px}
     .commenting [data-bi]{cursor:copy}
     .commenting [data-bi]:hover{outline:2px dashed #e58fb4;outline-offset:2px;border-radius:6px}
@@ -279,9 +280,24 @@ export async function akView(el, anchor) {
   const main = root.querySelector('main') || root;
   const blocks = [...main.querySelectorAll('h2, h3, h4, p, li, td, .tag')];
   blocks.forEach((b, i) => { b.dataset.bi = i; });
-  const keyOf = b => b.textContent.replace(/💬\s*\d*/g, '').replace(/\s+/g, ' ').trim().slice(0, 90);
+  const KEYS = new Map(blocks.map(b => [b, b.textContent.replace(/\s+/g, ' ').trim()]));
+  const keyOf = b => (KEYS.get(b) || '').slice(0, 90);
   const notes = () => (store.state.progress.akNotes || []).filter(n => !n.deleted);
-  const findBlock = n => blocks.find(b => keyOf(b) === n.key) || blocks[n.idx] || null;
+  // Kommentar-Stelle finden – auch nach einem Skript-Update (Text leicht geändert, Absätze verschoben)
+  const words = t => new Set((t.toLowerCase().match(/[\wäöüß§]{3,}/g) || []));
+  const sim = (a, b) => { const A = words(a), B = words(b); if (!A.size || !B.size) return 0; let i = 0; for (const w of A) if (B.has(w)) i++; return i / Math.min(A.size, B.size); };
+  const placeCache = new Map();
+  function findBlock(n) {
+    const ck = n.id + '|' + n.key; if (placeCache.has(ck)) return placeCache.get(ck);
+    let b = blocks.find(x => keyOf(x) === n.key);
+    if (!b && n.key.length >= 30) b = blocks.find(x => keyOf(x).startsWith(n.key.slice(0, 40)));
+    if (!b && n.quote && n.quote.length >= 12) { const c = blocks.filter(x => KEYS.get(x).includes(n.quote)); if (c.length) b = c.sort((x, y) => Math.abs(x.dataset.bi - n.idx) - Math.abs(y.dataset.bi - n.idx))[0]; }
+    if (!b) { let best = 0; for (const x of blocks) { const v = sim(n.key, keyOf(x)) - Math.abs(x.dataset.bi - n.idx) / 100000; if (v > best) { best = v; b = x; } } if (best < 0.75) b = null; }
+    b = b || null; placeCache.set(ck, b);
+    // neue Stelle merken, damit es beim nächsten Update wieder passt
+    if (b && (keyOf(b) !== n.key || +b.dataset.bi !== n.idx)) setTimeout(() => saveNote({ ...n, key: keyOf(b), idx: +b.dataset.bi, upd: n.upd }), 0);
+    return b;
+  }
   const saveNote = n => store.update(s => { s.progress.akNotes ||= []; const i = s.progress.akNotes.findIndex(x => x.id === n.id); n.upd = Date.now(); if (i >= 0) s.progress.akNotes[i] = n; else s.progress.akNotes.push(n); });
   function decorate() {
     main.querySelectorAll('.note-badge, .note-print').forEach(x => x.remove());
@@ -299,6 +315,9 @@ export async function akView(el, anchor) {
       if (b.tagName === 'TD' || b.tagName === 'LI') b.appendChild(pr); else b.after(pr);
     }
     el.querySelector('[data-n]').textContent = notes().length;
+    main.querySelector('.note-orphans')?.remove();
+    const orphans = notes().filter(n => !findBlock(n));
+    if (orphans.length) { const o = document.createElement('div'); o.className = 'note-orphans'; o.innerHTML = `<h3>💬 Kommentare ohne Stelle</h3><p style="font-size:.9em">Diese Stellen gibt es in der neuen Skript-Fassung nicht mehr wörtlich. Der Kommentar bleibt erhalten.</p>` + orphans.map(n => `<div class="note-print" style="display:block"><div style="font-size:.85em;opacity:.7">früher bei: „${esc(n.quote || n.key)}“</div>${esc(n.text).replace(/\n/g, '<br>')}</div>`).join(''); main.appendChild(o); }
     lastBy = by; layoutSide();
   }
   // Kommentarspalte rechts (nur auf breiten Bildschirmen sichtbar)
