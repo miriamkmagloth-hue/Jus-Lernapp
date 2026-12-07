@@ -244,7 +244,13 @@ export async function akView(el, anchor) {
   if (!ak) { el.innerHTML = '<div class="card small muted">Lade das Skript …</div>'; await T.ensureTraining(); ak = T.akSkript(); }
   if (!ak) { el.innerHTML = '<div class="card">Das Skript konnte nicht geladen werden – bitte App neu laden.</div>'; return; }
   if (!document.getElementById('akFonts')) { const l = document.createElement('link'); l.id = 'akFonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;700&display=swap'; document.head.appendChild(l); }
-  el.innerHTML = `<div class="no-print ak-fab">
+  el.innerHTML = `<div class="no-print ak-search">
+      <input type="search" data-q placeholder="🔍 Im Skript suchen, z. B. Scheingeschäft" enterkeyhint="search" autocomplete="off">
+      <span class="small muted" data-hits></span>
+      <button class="btn ghost small" data-prev title="voriger Treffer">‹</button>
+      <button class="btn ghost small" data-next title="nächster Treffer">›</button>
+    </div>
+    <div class="no-print ak-fab">
       <button class="btn secondary small" data-mode>✏️ Kommentieren</button>
       <button class="btn secondary small" data-list>💬 Meine Kommentare (<span data-n>0</span>)</button>
       <button class="btn secondary small" data-print>🖨 PDF mit Kommentaren</button>
@@ -259,6 +265,7 @@ export async function akView(el, anchor) {
     nav{top:110px;max-height:calc(100vh - 190px)}
     .has-note{background-image:linear-gradient(90deg,rgba(251,226,120,.35),transparent 70%);border-radius:6px;box-shadow:inset 3px 0 #f0c64a}
     mark.note-hl{background:#ffe679;border-radius:3px;padding:0 2px}
+    mark.srch{background:#cfe6ff;border-radius:3px;padding:0 1px;color:inherit}mark.srch.cur{background:#ff9fc8;box-shadow:0 0 0 2px #ff9fc8}
     .note-badge{display:inline-flex;align-items:center;gap:3px;margin-left:6px;border:1.5px solid #f0c64a;background:#fff6c9;border-radius:12px;padding:0 8px;font:600 13px/1.6 Nunito,system-ui,sans-serif;cursor:pointer;color:#5c4a12;vertical-align:middle}
     .note-print{display:none}
     .note-orphans{margin-top:40px;padding:14px;border:2px dashed #f0c64a;border-radius:16px}.note-orphans .note-print{border:1.5px solid #f0c64a;background:#fff8d6;border-radius:10px;padding:6px 10px;margin:8px 0;white-space:normal}
@@ -387,6 +394,53 @@ export async function akView(el, anchor) {
   };
   decorate();
 
+  // ---------- Suche im Skript ----------
+  const qIn = el.querySelector('[data-q]'), hitsEl = el.querySelector('[data-hits]');
+  let marks = [], cur = -1, qTimer;
+  const fold = t => t.replace(/\u00a0/g, ' ').toLowerCase().replace(/ß/g, 's').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function clearSearch() {
+    const parents = new Set();
+    main.querySelectorAll('mark.srch').forEach(m => { parents.add(m.parentNode); m.replaceWith(document.createTextNode(m.textContent)); });
+    parents.forEach(p => p.normalize());
+    marks = []; cur = -1; hitsEl.textContent = '';
+  }
+  function runSearch(q) {
+    clearSearch();
+    q = q.trim(); if (q.length < 2) return;
+    const fq = fold(q);
+    const w = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('.note-print,.note-badge,.note-orphans,style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    for (const n of nodes) {
+      // NFD-Faltung ändert die Länge nur bei Umlauten etc. – daher Zeichen für Zeichen falten
+      const orig = n.nodeValue; const chars = [...orig].map(c => fold(c)); const folded = chars.join('');
+      if (!folded.includes(fq)) continue;
+      const map = []; chars.forEach((c, i) => { for (let k = 0; k < c.length; k++) map.push(i); }); map.push(orig.length);
+      const frag = document.createDocumentFragment(); let last = 0, from = 0, i;
+      while ((i = folded.indexOf(fq, from)) >= 0 && marks.length < 800) {
+        const a = map[i], b = map[i + fq.length] ?? orig.length;
+        frag.append(orig.slice(last, a)); const m = document.createElement('mark'); m.className = 'srch'; m.textContent = orig.slice(a, b); frag.append(m); marks.push(m);
+        last = b; from = i + fq.length;
+      }
+      frag.append(orig.slice(last)); n.replaceWith(frag);
+    }
+    if (!marks.length) { hitsEl.textContent = 'keine Treffer'; return; }
+    show(0);
+  }
+  function show(i) {
+    if (!marks.length) return;
+    marks[cur]?.classList.remove('cur');
+    cur = (i + marks.length) % marks.length; const m = marks[cur]; m.classList.add('cur');
+    let h = m.parentElement, title = '';
+    for (let x = m.closest('[data-bi]') || m.parentElement; x && !title; ) { const prev = x.previousElementSibling; if (!prev) { x = x.parentElement; if (!x || x === main) break; continue; } const hd = prev.matches('h2,h3') ? prev : prev.querySelector?.('h3:last-of-type'); if (hd) title = hd.textContent.replace(/\s+/g, ' ').trim(); x = prev; }
+    hitsEl.textContent = `${cur + 1} / ${marks.length}${marks.length >= 800 ? '+' : ''}${title ? ' · ' + title.slice(0, 40) : ''}`;
+    const d = m.getBoundingClientRect().top - window.innerHeight / 3;
+    window.scrollTo({ top: d + window.scrollY, behavior: Math.abs(d) > 4000 ? 'auto' : 'smooth' });
+  }
+  qIn.addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => runSearch(qIn.value), 300); });
+  qIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!marks.length) runSearch(qIn.value); else show(cur + (e.shiftKey ? -1 : 1)); } if (e.key === 'Escape') { qIn.value = ''; clearSearch(); } });
+  el.querySelector('[data-next]').onclick = () => show(cur + 1);
+  el.querySelector('[data-prev]').onclick = () => show(cur - 1);
+
   root.addEventListener('click', async e => {
     const badge = e.target.closest('.note-badge');
     if (badge) { e.preventDefault(); e.stopPropagation(); showNotes(badge.dataset.notes.split(','), badge.closest('[data-bi]')); return; }
@@ -417,6 +471,6 @@ export async function akView(el, anchor) {
     b.textContent = '↩ zurück zur Landkarte';
     b.onclick = () => { window.scrollTo({ top: y, behavior: 'auto' }); b.remove(); };
   }
-  el.querySelector('[data-print]').onclick = () => { setMode(false); decorate(); window.print(); };
+  el.querySelector('[data-print]').onclick = () => { setMode(false); clearSearch(); decorate(); window.print(); };
   if (anchor) setTimeout(() => go(anchor), 100);
 }
