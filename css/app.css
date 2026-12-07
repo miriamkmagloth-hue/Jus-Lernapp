@@ -372,3 +372,17 @@ body.has-player .app { padding-bottom: 170px; }
 .ak-fab .btn { box-shadow: 0 2px 10px rgba(0,0,0,.18); background: #fff; }
 @media (min-width: 900px) { .ak-fab { bottom: 18px; right: 18px; } }
 body.has-player .ak-fab { bottom: calc(170px + var(--safe-bottom)); }
+
+/* Kommentarspalte neben dem Falllösungs-Skript */
+.app > .ak-layout { max-width: none; }
+.ak-side { display: none; }
+@media (min-width: 1280px) {
+  .ak-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: start; }
+  .ak-side { display: block; position: relative; border-left: 2px dashed #f0d98a; padding-left: 12px; min-height: 100%; }
+  .ak-side-h { font-family: "Patrick Hand", cursive; font-size: 1.15rem; color: #5c4a12; position: sticky; top: 8px; z-index: 2; background: #fff8d6; border: 1.5px solid #f0c64a; border-radius: 12px; padding: 2px 10px; display: inline-block; margin-bottom: 8px; }
+  .ak-side-in { position: relative; }
+  .ak-sn { position: absolute; left: 0; right: 0; background: #fff8d6; border: 1.5px solid #f0c64a; border-radius: 12px; padding: 8px 10px; font-size: .88rem; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.06); transition: box-shadow .15s; }
+  .ak-sn:hover { box-shadow: 0 3px 12px rgba(0,0,0,.14); }
+  .ak-sn-one + .ak-sn-one { border-top: 1px dashed #e0c25a; margin-top: 6px; padding-top: 6px; }
+  .ak-sn-t { white-space: pre-wrap; max-height: 9.5em; overflow: hidden; }
+}

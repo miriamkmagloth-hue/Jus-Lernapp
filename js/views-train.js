@@ -250,7 +250,7 @@ export async function akView(el, anchor) {
       <button class="btn secondary small" data-print>🖨 PDF mit Kommentaren</button>
     </div>
     <div class="notice small no-print" data-hint hidden>Tippe auf einen Absatz, Listenpunkt oder eine Tabellenzeile, um dazu etwas zu schreiben. Du kannst vorher auch ein paar Wörter markieren – die werden dann gelb hervorgehoben.</div>
-    <div class="ak-host" data-no-rerender></div>`;
+    <div class="ak-layout" data-no-rerender><div class="ak-host"></div><aside class="ak-side no-print"><div class="ak-side-h">💬 Meine Kommentare</div><div class="ak-side-in"></div></aside></div>`;
   const host = el.querySelector('.ak-host');
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${ak.css}
@@ -261,6 +261,7 @@ export async function akView(el, anchor) {
     mark.note-hl{background:#ffe679;border-radius:3px;padding:0 2px}
     .note-badge{display:inline-flex;align-items:center;gap:3px;margin-left:6px;border:1.5px solid #f0c64a;background:#fff6c9;border-radius:12px;padding:0 8px;font:600 13px/1.6 Nunito,system-ui,sans-serif;cursor:pointer;color:#5c4a12;vertical-align:middle}
     .note-print{display:none}
+    .note-focus{outline:2.5px solid #f0c64a;outline-offset:3px;border-radius:6px}
     .commenting [data-bi]{cursor:copy}
     .commenting [data-bi]:hover{outline:2px dashed #e58fb4;outline-offset:2px;border-radius:6px}
     @media print{.note-badge{display:none}.has-note{box-shadow:none;background:none}
@@ -298,7 +299,31 @@ export async function akView(el, anchor) {
       if (b.tagName === 'TD' || b.tagName === 'LI') b.appendChild(pr); else b.after(pr);
     }
     el.querySelector('[data-n]').textContent = notes().length;
+    lastBy = by; layoutSide();
   }
+  // Kommentarspalte rechts (nur auf breiten Bildschirmen sichtbar)
+  let lastBy = new Map();
+  const side = el.querySelector('.ak-side-in');
+  function layoutSide() {
+    if (!side.offsetParent) { side.innerHTML = ''; return; }
+    const entries = [...lastBy].sort((x, y) => +x[0].dataset.bi - +y[0].dataset.bi);
+    side.innerHTML = entries.length ? entries.map(([b, ns], i) => `<div class="ak-sn" data-i="${i}">${ns.map(n => `<div class="ak-sn-one">${n.quote ? `<div class="tiny muted">„${esc(n.quote.slice(0, 60))}${n.quote.length > 60 ? '…' : ''}“</div>` : ''}<div class="ak-sn-t">${esc(n.text)}</div></div>`).join('')}</div>`).join('')
+      : '<div class="small muted" style="padding:8px">Noch keine Kommentare. Unten rechts auf „✏️ Kommentieren“ tippen und dann eine Stelle im Skript anklicken.</div>';
+    const base = side.getBoundingClientRect().top;
+    let minTop = 0;
+    side.querySelectorAll('.ak-sn').forEach(c => {
+      const [b, ns] = entries[+c.dataset.i];
+      const want = b.getBoundingClientRect().top - base;
+      const top = Math.max(want, minTop);
+      c.style.top = top + 'px';
+      minTop = top + c.offsetHeight + 8;
+      c.onclick = () => showNotes(ns.map(n => n.id), b);
+      c.onmouseenter = () => b.classList.add('note-focus');
+      c.onmouseleave = () => b.classList.remove('note-focus');
+    });
+    side.style.minHeight = minTop + 'px';
+  }
+  new ResizeObserver(() => layoutSide()).observe(host);
   function highlight(b, quote) {
     const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     while (w.nextNode()) { const t = w.currentNode; const i = t.nodeValue.indexOf(quote); if (i < 0) continue; const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + quote.length); const m = document.createElement('mark'); m.className = 'note-hl'; try { r.surroundContents(m); } catch {} return; }
