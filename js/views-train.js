@@ -247,6 +247,7 @@ export async function akView(el, anchor) {
   el.innerHTML = `<div class="no-print ak-search">
       <input type="search" data-q placeholder="🔍 Im Skript suchen, z. B. Scheingeschäft" enterkeyhint="search" autocomplete="off">
       <span class="small muted" data-hits></span>
+      <button class="btn ghost small" data-all title="alle Treffer als Liste">☰</button>
       <button class="btn ghost small" data-prev title="voriger Treffer">‹</button>
       <button class="btn ghost small" data-next title="nächster Treffer">›</button>
     </div>
@@ -426,12 +427,23 @@ export async function akView(el, anchor) {
     if (!marks.length) { hitsEl.textContent = 'keine Treffer'; return; }
     show(0);
   }
+  const HEADS = [...main.querySelectorAll('h2, h3')];
+  const secOf = m => { let t = ''; for (const h of HEADS) { if (h === m || h.contains(m) || (h.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)) t = h.textContent; else break; } return t.replace(/\s+/g, ' ').trim(); };
+  function hitList() {
+    if (!marks.length) return;
+    const groups = []; marks.forEach((m, i) => { const t = secOf(m); const g = groups[groups.length - 1]; if (g && g.t === t) g.n.push(i); else groups.push({ t, n: [i] }); });
+    openModal(`<div class="row between"><h3 style="margin:0">🔍 „${esc(qIn.value.trim())}“ – ${marks.length} Treffer</h3><button class="btn ghost" data-x>✕</button></div>
+      <ul class="list">${groups.map(g => `<li><a class="item" href="#" data-i="${g.n[0]}" style="display:block"><b>${esc(g.t || 'Anfang')}</b> <span class="tiny muted">(${g.n.length})</span><div class="tiny muted">${esc((marks[g.n[0]].closest('[data-bi]') || marks[g.n[0]].parentElement).textContent.replace(/\s+/g, ' ').trim().slice(0, 120))} …</div></a></li>`).join('')}</ul>`, c => {
+      c.querySelector('[data-x]').onclick = closeModal;
+      c.querySelectorAll('[data-i]').forEach(x => x.onclick = e => { e.preventDefault(); closeModal(); show(+x.dataset.i); });
+    });
+  }
+  hitsEl.style.cursor = 'pointer'; hitsEl.title = 'Trefferliste anzeigen'; hitsEl.onclick = hitList;
   function show(i) {
     if (!marks.length) return;
     marks[cur]?.classList.remove('cur');
     cur = (i + marks.length) % marks.length; const m = marks[cur]; m.classList.add('cur');
-    let h = m.parentElement, title = '';
-    for (let x = m.closest('[data-bi]') || m.parentElement; x && !title; ) { const prev = x.previousElementSibling; if (!prev) { x = x.parentElement; if (!x || x === main) break; continue; } const hd = prev.matches('h2,h3') ? prev : prev.querySelector?.('h3:last-of-type'); if (hd) title = hd.textContent.replace(/\s+/g, ' ').trim(); x = prev; }
+    const title = secOf(m);
     hitsEl.textContent = `${cur + 1} / ${marks.length}${marks.length >= 800 ? '+' : ''}${title ? ' · ' + title.slice(0, 40) : ''}`;
     const d = m.getBoundingClientRect().top - window.innerHeight / 3;
     window.scrollTo({ top: d + window.scrollY, behavior: Math.abs(d) > 4000 ? 'auto' : 'smooth' });
@@ -439,6 +451,7 @@ export async function akView(el, anchor) {
   qIn.addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => runSearch(qIn.value), 300); });
   qIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!marks.length) runSearch(qIn.value); else show(cur + (e.shiftKey ? -1 : 1)); } if (e.key === 'Escape') { qIn.value = ''; clearSearch(); } });
   el.querySelector('[data-next]').onclick = () => show(cur + 1);
+  el.querySelector('[data-all]').onclick = () => { if (!marks.length) runSearch(qIn.value); hitList(); };
   el.querySelector('[data-prev]').onclick = () => show(cur - 1);
 
   root.addEventListener('click', async e => {
