@@ -400,12 +400,19 @@ export async function akView(el, anchor) {
   {
     const nav = root.querySelector('nav'), subs = [...root.querySelectorAll('nav .subnav')];
     const H2 = [...main.querySelectorAll('h2[id]')], H3 = [...main.querySelectorAll('h3[id]')];
-    let curK = '', curS = '', raf = 0;
+    let curK = '', curS = '', raf = 0, lock = 0;
+    const setOpen = k => { curK = k; subs.forEach(d => d.classList.toggle('open', d.dataset.for === k)); nav?.querySelectorAll('.pill').forEach(p => p.classList.toggle('open', p.getAttribute('href') === '#' + k)); };
+    nav?.addEventListener('click', e => {
+      const p = e.target.closest('.pill.has-sub'); if (!p) return;
+      const k = p.getAttribute('href').slice(1);
+      if (p.classList.contains('open') && curK === k) { e.preventDefault(); e.stopPropagation(); setOpen(''); lock = Date.now() + 1500; return; }
+      setOpen(k); lock = Date.now() + 2500;
+    }, true);
     const upd = () => {
       if (!document.body.contains(host)) { removeEventListener('scroll', onScroll); return; }
       let k = ''; for (const h of H2) { if (h.getBoundingClientRect().top < 170) k = h.id; else break; }
       let s3 = ''; for (const h of H3) { if (h.getBoundingClientRect().top < 190) s3 = h.id; else break; }
-      if (k !== curK) { curK = k; subs.forEach(d => d.classList.toggle('open', d.dataset.for === k)); }
+      if (k !== curK && Date.now() > lock) setOpen(k);
       if (s3 !== curS) { curS = s3; nav?.querySelectorAll('.subnav a').forEach(a => { const on = a.getAttribute('href') === '#' + s3; a.classList.toggle('on', on); if (on) { const r = a.getBoundingClientRect(), n = nav.getBoundingClientRect(); if (r.top < n.top || r.bottom > n.bottom) nav.scrollTop += r.top - n.top - n.height / 2; } }); }
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; upd(); }); };
