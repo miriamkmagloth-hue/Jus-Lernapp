@@ -252,6 +252,7 @@ export async function akView(el, anchor) {
       <button class="btn ghost small" data-next title="nächster Treffer">›</button>
     </div>
     <div class="no-print ak-fab">
+      <button class="btn secondary small" data-toc>📑 Inhalt</button>
       <button class="btn secondary small" data-mode>✏️ Kommentieren</button>
       <button class="btn secondary small" data-list>💬 Meine Kommentare (<span data-n>0</span>)</button>
       <button class="btn secondary small" data-print>🖨 PDF mit Kommentaren</button>
@@ -409,6 +410,22 @@ export async function akView(el, anchor) {
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; upd(); }); };
     addEventListener('scroll', onScroll, { passive: true }); setTimeout(upd, 300);
+    const tocBtn = el.querySelector('[data-toc]');
+    const tocVis = () => { tocBtn.hidden = !nav || getComputedStyle(nav).position === 'sticky'; };
+    tocVis(); new ResizeObserver(tocVis).observe(host);
+    tocBtn.onclick = () => {
+      let h = '';
+      for (const c of nav.children) {
+        if (c.classList.contains('tl')) h += `<div class="tiny muted" style="text-transform:uppercase;margin:12px 0 4px">${esc(c.textContent)}</div>`;
+        else if (c.classList.contains('pill')) h += `<a class="item" href="#" data-go="${c.getAttribute('href').slice(1)}" style="display:block;font-weight:700;border-radius:12px;padding:6px 10px;margin:4px 0;background:${c.getAttribute('href') === '#' + curK ? '#f8cfe0' : '#efe9fb'}">${esc(c.textContent)}</a>`;
+        else if (c.classList.contains('subnav')) h += `<div style="margin-left:10px;border-left:2px dashed #e9a3c4;padding-left:8px">${[...c.children].map(x => x.tagName === 'A' ? `<a href="#" data-go="${x.getAttribute('href').slice(1)}" style="display:block;padding:3px 6px;color:inherit;text-decoration:none${x.getAttribute('href') === '#' + curS ? ';background:#f8cfe0;border-radius:8px;font-weight:700' : ''}">${esc(x.textContent)}</a>` : `<div class="tiny muted" style="margin:6px 0 2px">${esc(x.textContent)}</div>`).join('')}</div>`;
+      }
+      openModal(`<div class="row between"><h3 style="margin:0">📑 Inhalt</h3><button class="btn ghost" data-x>✕</button></div>${h}`, c => {
+        c.querySelector('[data-x]').onclick = closeModal;
+        c.querySelectorAll('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); closeModal(); go(a.dataset.go); });
+        const cur = c.querySelector('a[style*="f8cfe0"]'); if (cur) setTimeout(() => cur.scrollIntoView({ block: 'center' }), 50);
+      });
+    };
   }
 
   // ---------- Suche im Skript ----------
