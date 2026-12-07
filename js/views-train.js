@@ -393,7 +393,11 @@ export async function akView(el, anchor) {
     const a = e.target.closest('a');
     if (a) {
       const h = a.getAttribute('href') || '';
-      if (h.startsWith('#') && !h.startsWith('#/')) { e.preventDefault(); go(h.slice(1)); return; }
+      if (h.startsWith('#') && !h.startsWith('#/')) {
+        e.preventDefault();
+        if (a.classList.contains('lk')) backBtn(window.scrollY);
+        go(h.slice(1)); return;
+      }
       if (a.classList.contains('norm') && a.dataset.para && !commenting) {
         e.preventDefault();
         const { openLaw } = await import('./law.js');
@@ -406,6 +410,13 @@ export async function akView(el, anchor) {
       if (b && main.contains(b)) { e.preventDefault(); const q = selText(); editNote(b, null, q && keyOf(b).includes(q.slice(0, 20)) ? q : ''); }
     }
   });
+  // „Zurück zur Landkarte“ nach einem Sprung aus der Anspruchs-Landkarte
+  function backBtn(y) {
+    let b = el.querySelector('[data-back]');
+    if (!b) { b = document.createElement('button'); b.className = 'btn small'; b.dataset.back = ''; el.querySelector('.ak-fab').prepend(b); }
+    b.textContent = '↩ zurück zur Landkarte';
+    b.onclick = () => { window.scrollTo({ top: y, behavior: 'smooth' }); b.remove(); };
+  }
   el.querySelector('[data-print]').onclick = () => { setMode(false); decorate(); window.print(); };
   if (anchor) setTimeout(() => go(anchor), 100);
 }
