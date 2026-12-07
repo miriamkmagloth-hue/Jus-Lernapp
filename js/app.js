@@ -217,7 +217,7 @@ async function start() {
     }
   }
   // Trainingskarten laden bzw. aktualisieren
-  import('./training.js').then(T => T.ensureTraining()).then(ch => { if (ch) softRender(); }).catch(() => {});
+  import('./training.js').then(T => T.ensureTraining()).then(ch => { if (window.__akUpdated && location.hash.startsWith('#/skript-ak')) { const y = scrollY; render(true); setTimeout(() => scrollTo(0, y), 400); } else if (ch) softRender(); }).catch(() => {});
   // Hintergrund-Aufträge (Lehrbücher) abholen – auch wenn die App zwischendurch zu war
   const poll = () => pollBatches((b, ok, failed) => { toast(`„${b.title}“: ${ok} Kapitel fertig${failed ? `, ${failed} fehlgeschlagen` : ''}`, 6000); softRender(); }).catch(e => console.warn(e));
   setTimeout(poll, 3000);
