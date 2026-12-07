@@ -273,7 +273,7 @@ export async function akView(el, anchor) {
   const walker = document.createTreeWalker(root.querySelector('main') || root, NodeFilter.SHOW_TEXT);
   const nodes = []; while (walker.nextNode()) { const n = walker.currentNode; if (/§|Art\.?\s*\d/.test(n.nodeValue) && !n.parentElement.closest('a,code')) nodes.push(n); }
   for (const n of nodes) { const span = document.createElement('span'); span.innerHTML = enrich(esc(n.nodeValue)); n.replaceWith(span); }
-  const go = id => { const t = root.getElementById(id); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 120, behavior: 'smooth' }); };
+  const go = id => { const t = root.getElementById(id); if (!t) return; const d = t.getBoundingClientRect().top - 120; window.scrollTo({ top: d + window.scrollY, behavior: Math.abs(d) > 4000 ? 'auto' : 'smooth' }); };
   const goEl = t => { if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 140, behavior: 'smooth' }); };
 
   // ---------- Kommentare ----------
@@ -415,7 +415,7 @@ export async function akView(el, anchor) {
     let b = el.querySelector('[data-back]');
     if (!b) { b = document.createElement('button'); b.className = 'btn small'; b.dataset.back = ''; el.querySelector('.ak-fab').prepend(b); }
     b.textContent = '↩ zurück zur Landkarte';
-    b.onclick = () => { window.scrollTo({ top: y, behavior: 'smooth' }); b.remove(); };
+    b.onclick = () => { window.scrollTo({ top: y, behavior: 'auto' }); b.remove(); };
   }
   el.querySelector('[data-print]').onclick = () => { setMode(false); decorate(); window.print(); };
   if (anchor) setTimeout(() => go(anchor), 100);
