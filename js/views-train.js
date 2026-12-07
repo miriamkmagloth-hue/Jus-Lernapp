@@ -260,7 +260,7 @@ export async function akView(el, anchor) {
     <div class="ak-layout" data-no-rerender><div class="ak-host"></div><aside class="ak-side no-print"><div class="ak-side-h">💬 Meine Kommentare</div><div class="ak-side-in"></div></aside></div>`;
   const host = el.querySelector('.ak-host');
   const root = host.attachShadow({ mode: 'open' });
-  root.innerHTML = `<style>${ak.css}
+  root.innerHTML = `<style>${ak.css.replace(/@container \(max-width:900px\)/g, '@container (max-width:760px)')}
     a.norm{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
     .wrap{padding-left:16px;padding-right:16px}.headwrap{padding-left:16px;padding-right:16px}
     nav{top:110px;max-height:calc(100vh - 190px)}
@@ -326,7 +326,7 @@ export async function akView(el, anchor) {
     main.querySelector('.note-orphans')?.remove();
     const orphans = notes().filter(n => !findBlock(n));
     if (orphans.length) { const o = document.createElement('div'); o.className = 'note-orphans'; o.innerHTML = `<h3>💬 Kommentare ohne Stelle</h3><p style="font-size:.9em">Diese Stellen gibt es in der neuen Skript-Fassung nicht mehr wörtlich. Der Kommentar bleibt erhalten.</p>` + orphans.map(n => `<div class="note-print" style="display:block"><div style="font-size:.85em;opacity:.7">früher bei: „${esc(n.quote || n.key)}“</div>${esc(n.text).replace(/\n/g, '<br>')}</div>`).join(''); main.appendChild(o); }
-    lastBy = by; layoutSide();
+    lastBy = by; el.querySelector('.ak-layout').classList.toggle('no-notes', !notes().length); layoutSide();
   }
   // Kommentarspalte rechts (nur auf breiten Bildschirmen sichtbar)
   let lastBy = new Map();

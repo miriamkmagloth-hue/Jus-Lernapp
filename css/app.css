@@ -391,3 +391,4 @@ body.has-player .ak-fab { bottom: calc(170px + var(--safe-bottom)); }
 .ak-search { position: sticky; top: calc(52px + env(safe-area-inset-top, 0px)); z-index: 7; display: flex; gap: 6px; align-items: center; background: var(--bg, #fdf7fa); padding: 8px 0; margin-bottom: 6px; }
 .ak-search input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #e9a3c4; font: inherit; background: #fff; }
 .ak-search [data-hits] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+@media (min-width: 1280px) { .ak-layout.no-notes { grid-template-columns: minmax(0, 1fr); } .ak-layout.no-notes .ak-side { display: none; } }
