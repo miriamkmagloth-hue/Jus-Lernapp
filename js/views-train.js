@@ -244,11 +244,10 @@ export async function akView(el, anchor) {
   if (!ak) { el.innerHTML = '<div class="card small muted">Lade das Skript …</div>'; await T.ensureTraining(); ak = T.akSkript(); }
   if (!ak) { el.innerHTML = '<div class="card">Das Skript konnte nicht geladen werden – bitte App neu laden.</div>'; return; }
   if (!document.getElementById('akFonts')) { const l = document.createElement('link'); l.id = 'akFonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;700&display=swap'; document.head.appendChild(l); }
-  el.innerHTML = `<div class="row no-print ak-tools" style="gap:6px;margin-bottom:8px;position:sticky;top:0;z-index:6;background:var(--bg, #fdf7fa);padding:6px 0">
-      <a class="btn ghost small" href="#/">‹ Übersicht</a>
+  el.innerHTML = `<div class="no-print ak-fab">
       <button class="btn secondary small" data-mode>✏️ Kommentieren</button>
       <button class="btn secondary small" data-list>💬 Meine Kommentare (<span data-n>0</span>)</button>
-      <button class="btn secondary small" data-print>🖨 Drucken / PDF mit Kommentaren</button>
+      <button class="btn secondary small" data-print>🖨 PDF mit Kommentaren</button>
     </div>
     <div class="notice small no-print" data-hint hidden>Tippe auf einen Absatz, Listenpunkt oder eine Tabellenzeile, um dazu etwas zu schreiben. Du kannst vorher auch ein paar Wörter markieren – die werden dann gelb hervorgehoben.</div>
     <div class="ak-host" data-no-rerender></div>`;
