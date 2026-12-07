@@ -395,6 +395,22 @@ export async function akView(el, anchor) {
   };
   decorate();
 
+  // ---------- Unterpunkte im Inhaltsverzeichnis mitführen ----------
+  {
+    const nav = root.querySelector('nav'), subs = [...root.querySelectorAll('nav .subnav')];
+    const H2 = [...main.querySelectorAll('h2[id]')], H3 = [...main.querySelectorAll('h3[id]')];
+    let curK = '', curS = '', raf = 0;
+    const upd = () => {
+      if (!document.body.contains(host)) { removeEventListener('scroll', onScroll); return; }
+      let k = ''; for (const h of H2) { if (h.getBoundingClientRect().top < 170) k = h.id; else break; }
+      let s3 = ''; for (const h of H3) { if (h.getBoundingClientRect().top < 190) s3 = h.id; else break; }
+      if (k !== curK) { curK = k; subs.forEach(d => d.classList.toggle('open', d.dataset.for === k)); }
+      if (s3 !== curS) { curS = s3; nav?.querySelectorAll('.subnav a').forEach(a => { const on = a.getAttribute('href') === '#' + s3; a.classList.toggle('on', on); if (on) { const r = a.getBoundingClientRect(), n = nav.getBoundingClientRect(); if (r.top < n.top || r.bottom > n.bottom) nav.scrollTop += r.top - n.top - n.height / 2; } }); }
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; upd(); }); };
+    addEventListener('scroll', onScroll, { passive: true }); setTimeout(upd, 300);
+  }
+
   // ---------- Suche im Skript ----------
   const qIn = el.querySelector('[data-q]'), hitsEl = el.querySelector('[data-hits]');
   let marks = [], cur = -1, qTimer;
