@@ -244,29 +244,125 @@ export async function akView(el, anchor) {
   if (!ak) { el.innerHTML = '<div class="card small muted">Lade das Skript …</div>'; await T.ensureTraining(); ak = T.akSkript(); }
   if (!ak) { el.innerHTML = '<div class="card">Das Skript konnte nicht geladen werden – bitte App neu laden.</div>'; return; }
   if (!document.getElementById('akFonts')) { const l = document.createElement('link'); l.id = 'akFonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;700&display=swap'; document.head.appendChild(l); }
-  el.innerHTML = `<div class="row no-print" style="gap:6px;margin-bottom:8px"><a class="btn ghost small" href="#/">‹ Übersicht</a><button class="btn secondary small" data-print>Drucken / PDF</button></div><div class="ak-host" data-no-rerender></div>`;
+  el.innerHTML = `<div class="row no-print ak-tools" style="gap:6px;margin-bottom:8px;position:sticky;top:0;z-index:6;background:var(--bg, #fdf7fa);padding:6px 0">
+      <a class="btn ghost small" href="#/">‹ Übersicht</a>
+      <button class="btn secondary small" data-mode>✏️ Kommentieren</button>
+      <button class="btn secondary small" data-list>💬 Meine Kommentare (<span data-n>0</span>)</button>
+      <button class="btn secondary small" data-print>🖨 Drucken / PDF mit Kommentaren</button>
+    </div>
+    <div class="notice small no-print" data-hint hidden>Tippe auf einen Absatz, Listenpunkt oder eine Tabellenzeile, um dazu etwas zu schreiben. Du kannst vorher auch ein paar Wörter markieren – die werden dann gelb hervorgehoben.</div>
+    <div class="ak-host" data-no-rerender></div>`;
   const host = el.querySelector('.ak-host');
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${ak.css}
     a.norm{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
     .wrap{padding-left:16px;padding-right:16px}.headwrap{padding-left:16px;padding-right:16px}
-    nav{top:60px;max-height:calc(100vh - 140px)}</style>${ak.html}`;
+    nav{top:110px;max-height:calc(100vh - 190px)}
+    .has-note{background-image:linear-gradient(90deg,rgba(251,226,120,.35),transparent 70%);border-radius:6px;box-shadow:inset 3px 0 #f0c64a}
+    mark.note-hl{background:#ffe679;border-radius:3px;padding:0 2px}
+    .note-badge{display:inline-flex;align-items:center;gap:3px;margin-left:6px;border:1.5px solid #f0c64a;background:#fff6c9;border-radius:12px;padding:0 8px;font:600 13px/1.6 Nunito,system-ui,sans-serif;cursor:pointer;color:#5c4a12;vertical-align:middle}
+    .note-print{display:none}
+    .commenting [data-bi]{cursor:copy}
+    .commenting [data-bi]:hover{outline:2px dashed #e58fb4;outline-offset:2px;border-radius:6px}
+    @media print{.note-badge{display:none}.has-note{box-shadow:none;background:none}
+      .note-print{display:block;margin:6px 0 8px;padding:6px 10px;border:2px solid #f0c64a;background:#fff8d6;border-radius:10px;font-size:.95em;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .note-print b{font-family:"Patrick Hand",cursive;font-weight:400}}
+  </style>${ak.html}`;
   // §-Verweise anklickbar machen (öffnet den Gesetzestext wie überall in der App)
   const walker = document.createTreeWalker(root.querySelector('main') || root, NodeFilter.SHOW_TEXT);
   const nodes = []; while (walker.nextNode()) { const n = walker.currentNode; if (/§|Art\.?\s*\d/.test(n.nodeValue) && !n.parentElement.closest('a,code')) nodes.push(n); }
   for (const n of nodes) { const span = document.createElement('span'); span.innerHTML = enrich(esc(n.nodeValue)); n.replaceWith(span); }
-  const go = id => { const t = root.getElementById(id); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' }); };
+  const go = id => { const t = root.getElementById(id); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 120, behavior: 'smooth' }); };
+  const goEl = t => { if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 140, behavior: 'smooth' }); };
+
+  // ---------- Kommentare ----------
+  const main = root.querySelector('main') || root;
+  const blocks = [...main.querySelectorAll('h2, h3, h4, p, li, td, .tag')];
+  blocks.forEach((b, i) => { b.dataset.bi = i; });
+  const keyOf = b => b.textContent.replace(/💬\s*\d*/g, '').replace(/\s+/g, ' ').trim().slice(0, 90);
+  const notes = () => (store.state.progress.akNotes || []).filter(n => !n.deleted);
+  const findBlock = n => blocks.find(b => keyOf(b) === n.key) || blocks[n.idx] || null;
+  const saveNote = n => store.update(s => { s.progress.akNotes ||= []; const i = s.progress.akNotes.findIndex(x => x.id === n.id); n.upd = Date.now(); if (i >= 0) s.progress.akNotes[i] = n; else s.progress.akNotes.push(n); });
+  function decorate() {
+    main.querySelectorAll('.note-badge, .note-print').forEach(x => x.remove());
+    main.querySelectorAll('mark.note-hl').forEach(m => m.replaceWith(document.createTextNode(m.textContent)));
+    main.querySelectorAll('.has-note').forEach(x => x.classList.remove('has-note'));
+    const by = new Map();
+    for (const n of notes()) { const b = findBlock(n); if (!b) continue; if (!by.has(b)) by.set(b, []); by.get(b).push(n); }
+    for (const [b, ns] of by) {
+      b.classList.add('has-note');
+      for (const n of ns) if (n.quote) highlight(b, n.quote);
+      const badge = document.createElement('button'); badge.className = 'note-badge'; badge.dataset.notes = ns.map(n => n.id).join(','); badge.textContent = '💬' + (ns.length > 1 ? ' ' + ns.length : ''); badge.title = 'Kommentar anzeigen';
+      b.appendChild(badge);
+      const pr = document.createElement('div'); pr.className = 'note-print';
+      pr.innerHTML = ns.map(n => `<div><b>💬 Mein Kommentar${n.quote ? ` zu „${esc(n.quote.slice(0, 80))}“` : ''}:</b><br>${esc(n.text).replace(/\n/g, '<br>')}</div>`).join('<hr style="border:0;border-top:1px dashed #e0c25a;margin:6px 0">');
+      if (b.tagName === 'TD' || b.tagName === 'LI') b.appendChild(pr); else b.after(pr);
+    }
+    el.querySelector('[data-n]').textContent = notes().length;
+  }
+  function highlight(b, quote) {
+    const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) { const t = w.currentNode; const i = t.nodeValue.indexOf(quote); if (i < 0) continue; const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + quote.length); const m = document.createElement('mark'); m.className = 'note-hl'; try { r.surroundContents(m); } catch {} return; }
+  }
+  const selText = () => { const sel = root.getSelection ? root.getSelection() : document.getSelection(); return (sel?.toString() || '').replace(/\s+/g, ' ').trim(); };
+  function editNote(b, n = null, quote = '') {
+    const preview = keyOf(b).slice(0, 160);
+    openModal(`<div class="row between"><h3 style="margin:0">💬 ${n ? 'Kommentar bearbeiten' : 'Kommentar schreiben'}</h3><button class="btn ghost" data-x>✕</button></div>
+      <div class="small muted" style="margin:8px 0;border-left:3px solid #f0c64a;padding-left:8px">${esc((n?.quote || quote) ? '„' + (n?.quote || quote) + '“' : preview + (keyOf(b).length > 160 ? ' …' : ''))}</div>
+      <textarea data-t rows="6" style="width:100%" placeholder="Deine Ergänzung, z. B. was Riedler in der Übung dazu gesagt hat …">${esc(n?.text || '')}</textarea>
+      <div class="row between" style="margin-top:10px">${n ? '<button class="btn ghost small" data-del>🗑 löschen</button>' : '<span></span>'}<button class="btn" data-save>Speichern</button></div>`, c => {
+      c.querySelector('[data-x]').onclick = closeModal;
+      const ta = c.querySelector('[data-t]'); setTimeout(() => ta.focus(), 50);
+      c.querySelector('[data-save]').onclick = () => {
+        const text = ta.value.trim(); if (!text) { alert('Bitte etwas schreiben.'); return; }
+        saveNote(n ? { ...n, text } : { id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: keyOf(b), idx: +b.dataset.bi, quote: (quote || '').slice(0, 200), text, at: Date.now() });
+        closeModal(); decorate();
+      };
+      const d = c.querySelector('[data-del]'); if (d) d.onclick = () => { if (confirm('Kommentar löschen?')) { saveNote({ ...n, deleted: Date.now() }); closeModal(); decorate(); } };
+    });
+  }
+  function showNotes(ids, b) {
+    const ns = notes().filter(n => ids.includes(n.id));
+    openModal(`<div class="row between"><h3 style="margin:0">💬 Mein Kommentar</h3><button class="btn ghost" data-x>✕</button></div>
+      ${ns.map(n => `<div class="card" style="margin:10px 0;background:#fff8d6;border:1.5px solid #f0c64a">${n.quote ? `<div class="tiny muted">zu „${esc(n.quote)}“</div>` : ''}<div style="white-space:pre-wrap;margin:4px 0">${esc(n.text)}</div><div class="row between"><span class="tiny muted">${new Date(n.upd || n.at).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' })}</span><button class="btn ghost small" data-edit="${n.id}">✏️ bearbeiten</button></div></div>`).join('')}
+      <button class="btn secondary small" data-more>+ weiteren Kommentar hier</button>`, c => {
+      c.querySelector('[data-x]').onclick = closeModal;
+      c.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => { closeModal(); editNote(b, ns.find(n => n.id === x.dataset.edit)); });
+      c.querySelector('[data-more]').onclick = () => { closeModal(); editNote(b); };
+    });
+  }
+  let commenting = false;
+  const setMode = on => { commenting = on; main.classList.toggle('commenting', on); el.querySelector('[data-mode]').textContent = on ? '✅ Fertig' : '✏️ Kommentieren'; el.querySelector('[data-hint]').hidden = !on; };
+  el.querySelector('[data-mode]').onclick = () => setMode(!commenting);
+  el.querySelector('[data-list]').onclick = () => {
+    const ns = notes().map(n => ({ n, b: findBlock(n) })).sort((x, y) => (+(x.b?.dataset.bi) || 0) - (+(y.b?.dataset.bi) || 0));
+    openModal(`<div class="row between"><h3 style="margin:0">💬 Meine Kommentare (${ns.length})</h3><button class="btn ghost" data-x>✕</button></div>
+      ${ns.length ? `<ul class="list">${ns.map(({ n, b }) => `<li><a class="item" href="#" data-jump="${n.id}" style="display:block"><div class="tiny muted">${esc((n.quote ? '„' + n.quote + '“' : n.key).slice(0, 100))}</div><div class="small" style="white-space:pre-wrap">${esc(n.text.slice(0, 220))}${n.text.length > 220 ? ' …' : ''}</div>${b ? '' : '<div class="tiny" style="color:#b44">Stelle im Skript nicht mehr gefunden</div>'}</a></li>`).join('')}</ul>` : '<p class="small muted">Noch keine Kommentare. Tippe auf „✏️ Kommentieren“ und dann auf eine Stelle im Skript.</p>'}`, c => {
+      c.querySelector('[data-x]').onclick = closeModal;
+      c.querySelectorAll('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); const n = notes().find(x => x.id === a.dataset.jump); closeModal(); goEl(findBlock(n)); });
+    });
+  };
+  decorate();
+
   root.addEventListener('click', async e => {
+    const badge = e.target.closest('.note-badge');
+    if (badge) { e.preventDefault(); e.stopPropagation(); showNotes(badge.dataset.notes.split(','), badge.closest('[data-bi]')); return; }
     const a = e.target.closest('a');
-    if (!a) return;
-    const h = a.getAttribute('href') || '';
-    if (h.startsWith('#') && !h.startsWith('#/')) { e.preventDefault(); go(h.slice(1)); return; }
-    if (a.classList.contains('norm') && a.dataset.para) {
-      e.preventDefault();
-      const { openLaw } = await import('./law.js');
-      openLaw({ para: a.dataset.para, law: a.dataset.law, kind: a.dataset.kind || 'para', context: (a.closest('li,p,td') || a.parentElement).textContent, subId: T.trainSub()?.id, href: a.href });
+    if (a) {
+      const h = a.getAttribute('href') || '';
+      if (h.startsWith('#') && !h.startsWith('#/')) { e.preventDefault(); go(h.slice(1)); return; }
+      if (a.classList.contains('norm') && a.dataset.para && !commenting) {
+        e.preventDefault();
+        const { openLaw } = await import('./law.js');
+        openLaw({ para: a.dataset.para, law: a.dataset.law, kind: a.dataset.kind || 'para', context: (a.closest('li,p,td') || a.parentElement).textContent, subId: T.trainSub()?.id, href: a.href });
+        return;
+      }
+    }
+    if (commenting) {
+      const b = e.target.closest('[data-bi]');
+      if (b && main.contains(b)) { e.preventDefault(); const q = selText(); editNote(b, null, q && keyOf(b).includes(q.slice(0, 20)) ? q : ''); }
     }
   });
-  el.querySelector('[data-print]').onclick = () => window.print();
+  el.querySelector('[data-print]').onclick = () => { setMode(false); decorate(); window.print(); };
   if (anchor) setTimeout(() => go(anchor), 100);
 }

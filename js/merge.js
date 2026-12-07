@@ -98,6 +98,10 @@ function mergeProgress(a = {}, b = {}) {
   for (const c of [...(b.fkUser || []), ...(a.fkUser || [])]) { const o = byId.get(c.id); if (!o || (c.deleted && !o.deleted)) byId.set(c.id, c); }
   out.fkUser = [...byId.values()];
   out.fkFocus = a.fkFocus || b.fkFocus || [];
+  // Skript-Kommentare: pro Kommentar die zuletzt geänderte Fassung
+  const nm = new Map();
+  for (const n of [...(b.akNotes || []), ...(a.akNotes || [])]) { const o = nm.get(n.id); if (!o || (n.upd || 0) > (o.upd || 0)) nm.set(n.id, n); }
+  out.akNotes = [...nm.values()];
   out.fkLog = union(a.fkLog, b.fkLog).slice(-3000);
   for (const k of Object.keys(b)) if (!(k in out)) out[k] = b[k];
   return out;
