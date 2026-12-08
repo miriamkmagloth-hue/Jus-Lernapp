@@ -264,7 +264,7 @@ export async function akView(el, anchor) {
   root.innerHTML = `<style>${ak.css.replace(/@container \(max-width:900px\)/g, '@container (max-width:760px)')}
     a.norm{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
     .wrap{padding-left:16px;padding-right:16px}.headwrap{padding-left:16px;padding-right:16px}
-    nav{top:110px;max-height:calc(100vh - 190px)}
+    @container (min-width:761px){nav{top:110px;max-height:calc(100vh - 190px)}}@container (max-width:760px){nav{max-height:none!important;overflow:visible!important;height:auto!important}}
     .has-note{background-image:linear-gradient(90deg,rgba(251,226,120,.35),transparent 70%);border-radius:6px;box-shadow:inset 3px 0 #f0c64a}
     mark.note-hl{background:#ffe679;border-radius:3px;padding:0 2px}
     mark.srch{background:#cfe6ff;border-radius:3px;padding:0 1px;color:inherit}mark.srch.cur{background:#ff9fc8;box-shadow:0 0 0 2px #ff9fc8}
@@ -405,6 +405,7 @@ export async function akView(el, anchor) {
     nav?.addEventListener('click', e => {
       const p = e.target.closest('.pill.has-sub'); if (!p) return;
       const k = p.getAttribute('href').slice(1);
+      if (getComputedStyle(nav).position !== 'sticky') { e.preventDefault(); e.stopPropagation(); setOpen(p.classList.contains('open') ? '' : k); return; }
       if (p.classList.contains('open') && curK === k) { e.preventDefault(); e.stopPropagation(); setOpen(''); lock = Date.now() + 1500; return; }
       setOpen(k); lock = Date.now() + 2500;
     }, true);
@@ -412,7 +413,7 @@ export async function akView(el, anchor) {
       if (!document.body.contains(host)) { removeEventListener('scroll', onScroll); return; }
       let k = ''; for (const h of H2) { if (h.getBoundingClientRect().top < 170) k = h.id; else break; }
       let s3 = ''; for (const h of H3) { if (h.getBoundingClientRect().top < 190) s3 = h.id; else break; }
-      if (k !== curK && Date.now() > lock) setOpen(k);
+      if (k !== curK && Date.now() > lock && nav && getComputedStyle(nav).position === 'sticky') setOpen(k);
       if (s3 !== curS) { curS = s3; nav?.querySelectorAll('.subnav a').forEach(a => { const on = a.getAttribute('href') === '#' + s3; a.classList.toggle('on', on); if (on) { const r = a.getBoundingClientRect(), n = nav.getBoundingClientRect(); if (r.top < n.top || r.bottom > n.bottom) nav.scrollTop += r.top - n.top - n.height / 2; } }); }
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; upd(); }); };
