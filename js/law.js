@@ -31,7 +31,9 @@ async function fromOwnBook(subId, para, law) {
       const hits = [...t.text.matchAll(re)].map(m => m.index);
       if (!hits.length) continue;
       // Treffer bevorzugen, in dessen Nähe (davor) der Gesetzesname vorkommt
-      const best = hits.find(i => t.text.slice(Math.max(0, i - 40000), i).includes(law)) ?? hits[0];
+      // Treffer nur nehmen, wenn er wirklich zu diesem Gesetz gehört (sonst würde z. B. § 5 EKHG als § 5 ABGB angezeigt)
+      const best = hits.find(i => t.text.slice(Math.max(0, i - 40000), i).includes(law)) ?? (law === 'ABGB' ? hits[0] : undefined);
+      if (best === undefined) continue;
       let out = t.text.slice(best, best + 4000);
       const next = out.slice(5).search(/\n?§\s*\d+[a-z]?\.?\s/);
       if (next > 100) out = out.slice(0, next + 5);
