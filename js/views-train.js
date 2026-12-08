@@ -252,6 +252,7 @@ export async function akView(el, anchor) {
       <button class="btn ghost small" data-next title="nächster Treffer">›</button>
     </div>
     <div class="no-print ak-fab">
+      <button class="btn secondary small" data-side title="Inhaltsverzeichnis ein- oder ausblenden">📑 Leiste ausblenden</button>
       <button class="btn secondary small" data-toc>📑 Inhalt</button>
       <button class="btn secondary small" data-mode>✏️ Kommentieren</button>
       <button class="btn secondary small" data-list>💬 Meine Kommentare (<span data-n>0</span>)</button>
@@ -265,6 +266,7 @@ export async function akView(el, anchor) {
     a.norm{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
     .wrap{padding-left:16px;padding-right:16px}.headwrap{padding-left:16px;padding-right:16px}
     @container (min-width:761px){nav{top:110px;max-height:calc(100vh - 190px)}}@container (max-width:760px){nav{max-height:none!important;overflow:visible!important;height:auto!important}}
+    .wrap.toc-off{grid-template-columns:minmax(0,1fr)!important}.wrap.toc-off>nav{display:none!important}
     .has-note{background-image:linear-gradient(90deg,rgba(251,226,120,.35),transparent 70%);border-radius:6px;box-shadow:inset 3px 0 #f0c64a}
     mark.note-hl{background:#ffe679;border-radius:3px;padding:0 2px}
     mark.srch{background:#cfe6ff;border-radius:3px;padding:0 1px;color:inherit}mark.srch.cur{background:#ff9fc8;box-shadow:0 0 0 2px #ff9fc8}
@@ -419,8 +421,16 @@ export async function akView(el, anchor) {
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; upd(); }); };
     addEventListener('scroll', onScroll, { passive: true }); setTimeout(upd, 300);
     const tocBtn = el.querySelector('[data-toc]');
-    const tocVis = () => { tocBtn.hidden = !nav || getComputedStyle(nav).position === 'sticky'; };
-    tocVis(); new ResizeObserver(tocVis).observe(host);
+    const wrapEl = nav?.parentElement, sideBtn = el.querySelector('[data-side]');
+    const tocOff = () => { try { return localStorage.getItem('akTocOff') === '1'; } catch { return false; } };
+    const applySide = () => {
+      if (!wrapEl) { sideBtn.hidden = true; return; }
+      wrapEl.classList.toggle('toc-off', tocOff());
+      sideBtn.textContent = tocOff() ? '📑 Leiste einblenden' : '📑 Leiste ausblenden';
+    };
+    const tocVis = () => { tocBtn.hidden = !nav || (!tocOff() && getComputedStyle(nav).position === 'sticky'); };
+    sideBtn.onclick = () => { try { localStorage.setItem('akTocOff', tocOff() ? '0' : '1'); } catch {} applySide(); tocVis(); };
+    applySide(); tocVis(); new ResizeObserver(tocVis).observe(host);
     tocBtn.onclick = () => {
       let h = '';
       for (const c of nav.children) {
