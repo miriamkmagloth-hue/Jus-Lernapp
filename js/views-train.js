@@ -535,6 +535,23 @@ export async function akView(el, anchor) {
     b.textContent = '↩ zurück zur Landkarte';
     b.onclick = () => { window.scrollTo({ top: y, behavior: 'auto' }); b.remove(); };
   }
-  el.querySelector('[data-print]').onclick = () => { setMode(false); clearSearch(); decorate(); window.print(); };
+  el.querySelector('[data-print]').onclick = () => {
+    setMode(false); clearSearch(); decorate();
+    // Eigenes Druckfenster: Links aus dem Shadow-DOM werden sonst im PDF nicht klickbar
+    const box = document.createElement('div');
+    [...root.childNodes].forEach(n => box.appendChild(n.cloneNode(true)));
+    box.querySelectorAll('.note-badge,.toc-btn,.toc-ov,script').forEach(x => x.remove());
+    box.querySelectorAll('.toc-off').forEach(x => x.classList.remove('toc-off'));
+    box.querySelectorAll('[data-bi]').forEach(x => x.removeAttribute('data-bi'));
+    const w = window.open('', '_blank');
+    if (!w) { window.print(); return; }
+    w.document.open();
+    w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Falllösungs-Skript Bürgerliches Recht</title>
+      <style>.pbar{position:sticky;top:0;z-index:9;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;background:#fff3f8;border-bottom:2px solid #e9a3c4;font:600 15px Nunito,system-ui,sans-serif}.pbar button{border:2px solid #e9a3c4;background:#fff;border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer}@media print{.pbar{display:none}}</style></head>
+      <body><div class="pbar">🖨 <button onclick="print()">Drucken / als PDF speichern</button><button onclick="close()">Schließen</button></div>${box.innerHTML}</body></html>`);
+    w.document.close();
+    const go = () => setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
+    (w.document.fonts && w.document.fonts.ready) ? w.document.fonts.ready.then(go) : go();
+  };
   if (anchor) setTimeout(() => go(anchor), 100);
 }
