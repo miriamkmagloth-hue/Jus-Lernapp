@@ -392,3 +392,15 @@ body.has-player .ak-fab { bottom: calc(170px + var(--safe-bottom)); }
 .ak-search input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #e9a3c4; font: inherit; background: #fff; }
 .ak-search [data-hits] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 @media (min-width: 1280px) { .ak-layout.no-notes { grid-template-columns: minmax(0, 1fr); } .ak-layout.no-notes .ak-side { display: none; } }
+
+/* Lehrbuch-Ansicht (Randzahl → Seite) */
+.modal-card.bv .bv-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:2px dashed var(--p-rose-b,#e99aaa)}
+.modal-card.bv .bv-t{display:flex;flex-direction:column;font-size:.95rem;min-width:0}
+.modal-card.bv .bv-t span{opacity:.7;font-size:.85rem}
+.modal-card.bv .bv-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.modal-card.bv .bv-btns input{width:64px;padding:5px 6px;border-radius:10px;border:1.5px solid #ccc;font:inherit;text-align:center}
+.modal-card.bv .bv-body{flex:1;min-height:0;overflow:auto;padding:8px;background:#f4f1f6;border-radius:12px;margin-top:8px;-webkit-overflow-scrolling:touch}
+.modal-card.bv .bv-pg{position:relative;width:max-content;margin:0 auto;box-shadow:0 2px 12px rgba(0,0,0,.15);background:#fff}
+.modal-card.bv canvas{display:block}
+.modal-card.bv .bv-hl{position:absolute;border:3px solid #ff8fc0;border-radius:10px;background:rgba(255,200,225,.25);pointer-events:none}
+.modal-card.bv .bv-msg{padding:16px;text-align:center}

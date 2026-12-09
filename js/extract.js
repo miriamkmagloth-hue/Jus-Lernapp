@@ -14,6 +14,12 @@ async function pdfjs() {
   return pdfjsPromise;
 }
 
+// PDF-Dokument zum Anzeigen öffnen (Lehrbuch-Ansicht)
+export async function loadPdfDoc(buffer) {
+  const lib = await pdfjs();
+  return lib.getDocument({ data: new Uint8Array(buffer.slice(0)), isEvalSupported: false }).promise;
+}
+
 // Liefert { pages: [{n, label, text}], outline: [{title, page, level}] }
 export async function extractPdf(buffer, onProgress = () => {}) {
   const lib = await pdfjs();

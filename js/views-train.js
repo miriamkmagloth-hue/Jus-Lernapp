@@ -5,6 +5,7 @@ import { setTitle } from './app.js';
 import { paint } from './paint.js';
 import { cheer } from './cheer.js';
 import * as T from './training.js';
+import { openBook, hasRz } from './bookview.js';
 
 const fmt = (s, law = 'ABGB') => {
   const lines = String(s || '').split('\n');
@@ -264,6 +265,7 @@ export async function akView(el, anchor) {
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${ak.css.replace(/@container \(max-width:900px\)/g, '@container (max-width:760px)')}
     a.norm{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+    a.rz{color:inherit;text-decoration:none;border-bottom:2px dotted #e58fb4;cursor:pointer;border-radius:3px}a.rz:hover{background:#fde3ef}a.rz::before{content:"📖";font-size:.75em;margin-right:1px}@media print{a.rz{border:0}a.rz::before{content:none}}
     .wrap{padding-left:16px;padding-right:16px}.headwrap{padding-left:16px;padding-right:16px}
     @container (min-width:761px){nav{top:110px;max-height:calc(100vh - 190px)}}@container (max-width:760px){nav{max-height:none!important;overflow:visible!important;height:auto!important}}
     .wrap.toc-off{grid-template-columns:minmax(0,1fr)!important}.wrap.toc-off>nav{display:none!important}
@@ -284,6 +286,33 @@ export async function akView(el, anchor) {
   const walker = document.createTreeWalker(root.querySelector('main') || root, NodeFilter.SHOW_TEXT);
   const nodes = []; while (walker.nextNode()) { const n = walker.currentNode; if (/§|Art\.?\s*\d/.test(n.nodeValue) && !n.parentElement.closest('a,code')) nodes.push(n); }
   for (const n of nodes) { const span = document.createElement('span'); span.innerHTML = enrich(esc(n.nodeValue)); n.replaceWith(span); }
+  // Randzahlen (Rz) anklickbar: öffnet die Lehrbuchseite im Pop-up (Buch aus „ZR II“, „ErbR“ … davor, sonst aus Abschnitt/Kapitel)
+  {
+    const DEF = { k3: 'I', k4: 'II', k5: 'IV', k6: 'IV', k7: 'II', k8: 'V', k9: 'VI', k10: 'VII' };
+    const RE = /((?:ZR\s+(VII|VI|V|IV|III|II|I)\b|ErbR)[^()\n]{0,25}?)?Rz\s+(\d{1,2}\/\d{1,3}(?:\s*(?:ff?\.?|bis|–|-|,|und)\s*\d{1,2}\/\d{1,3})*)/g;
+    const mainEl = root.querySelector('main');
+    if (mainEl) {
+      let ch = null, last = null; const work = [];
+      const tw = document.createTreeWalker(mainEl, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+      while (tw.nextNode()) {
+        const n = tw.currentNode;
+        if (n.nodeType === 1) { if (n.tagName === 'H2') { ch = n.id; last = null; } else if (n.tagName === 'H3') last = null; continue; }
+        if (!/Rz\s/.test(n.nodeValue) || n.parentElement.closest('a,code,style')) continue;
+        const parts = []; let pos = 0, m; RE.lastIndex = 0; const t = n.nodeValue;
+        while ((m = RE.exec(t))) {
+          const b = m[1] ? (m[1].startsWith('ErbR') ? 'VII' : m[2]) : (last || DEF[ch]);
+          if (m[1]) last = b;
+          const runStart = m.index + m[0].length - m[3].length;
+          parts.push(esc(t.slice(pos, runStart)));
+          parts.push(esc(m[3]).replace(/\d{1,2}\/\d{1,3}/g, rz => b && hasRz(b, rz) ? `<a class="rz" data-b="${b}" data-rz="${rz}" title="Im Lehrbuch öffnen">${rz}</a>` : rz));
+          pos = m.index + m[0].length;
+        }
+        if (pos) { parts.push(esc(t.slice(pos))); work.push([n, parts.join('')]); }
+      }
+      for (const [n, h] of work) { const sp = document.createElement('span'); sp.innerHTML = h; n.replaceWith(sp); }
+      root.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.rz'); if (!a) return; e.preventDefault(); e.stopPropagation(); openBook(a.dataset.b, a.dataset.rz); }, true);
+    }
+  }
   const go = id => { const t = root.getElementById(id); if (!t) return; const d = t.getBoundingClientRect().top - 120; window.scrollTo({ top: d + window.scrollY, behavior: Math.abs(d) > 4000 ? 'auto' : 'smooth' }); };
   const goEl = t => { if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 140, behavior: 'smooth' }); };
 
