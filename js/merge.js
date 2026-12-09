@@ -103,6 +103,10 @@ function mergeProgress(a = {}, b = {}) {
   for (const n of [...(b.akNotes || []), ...(a.akNotes || [])]) { const o = nm.get(n.id); if (!o || (n.upd || 0) > (o.upd || 0)) nm.set(n.id, n); }
   out.akNotes = [...nm.values()];
   out.fkLog = union(a.fkLog, b.fkLog).slice(-3000);
+  // Lernprogramm: pro Aufgabe der zuletzt geübte Stand; Protokoll vereinigen
+  out.lern = { ...(b.lern || {}), ...(a.lern || {}) };
+  for (const [k, x] of Object.entries(b.lern || {})) { const y = a.lern?.[k]; if (y && (x.last || 0) > (y.last || 0)) out.lern[k] = x; }
+  out.lernLog = union(a.lernLog, b.lernLog).slice(-5000);
   for (const k of Object.keys(b)) if (!(k in out)) out[k] = b[k];
   return out;
 }

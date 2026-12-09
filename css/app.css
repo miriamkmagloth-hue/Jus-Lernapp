@@ -406,3 +406,41 @@ body.has-player .ak-fab { bottom: calc(170px + var(--safe-bottom)); }
 .modal-card.bv .bv-msg{padding:16px;text-align:center}
 .ak-sn.ak-orph-one { border-style: dashed; background: #fffdf3; }
 .ak-orph-h { font-family: "Patrick Hand", cursive; font-size: 1rem; color: #8a6a12; }
+
+/* ---------- Lernprogramm ---------- */
+.lern { max-width: 760px; margin: 0 auto; }
+.lern-hero .lern-big { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; font-size: 1.15rem; padding: 14px; margin: 14px 0 10px; border-radius: 18px; }
+.lern-hero .lern-big span { font-size: .8rem; font-weight: 500; opacity: .85; }
+.lern-days { text-align: center; background: #fff; border-radius: 14px; padding: 6px 10px; min-width: 64px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.lern-days b { display: block; font: 400 1.7rem/1 "Patrick Hand", cursive; }
+.lern-days span { font-size: .68rem; opacity: .7; }
+.lern-resume { display: block; text-align: center; margin-bottom: 12px; }
+.lern-bar { height: 10px; background: rgba(0,0,0,.07); border-radius: 99px; overflow: hidden; margin: 8px 0 6px; }
+.lern-bar.big { height: 14px; }
+.lern-bar span { display: block; height: 100%; background: linear-gradient(90deg, #b2dfc4, #8ccaa5); border-radius: 99px; }
+.lern-gebiete { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.lern-g { display: block; padding: 10px 12px; border-radius: 16px; border: 2px solid #eee; background: #fff; color: inherit; text-decoration: none; }
+.lern-g.green { border-color: #b2dfc4; } .lern-g.yellow { border-color: #fdeaa0; } .lern-g.red { border-color: #f6bec8; background: #fff7f9; }
+.lern-gn { font-weight: 700; }
+.lern-weak { list-style: none; padding: 0; margin: 0; }
+.lern-weak li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #eee; }
+.lern-weak li:last-child { border-bottom: 0; }
+.lern-top { margin-bottom: 10px; }
+.lern-sv p { line-height: 1.55; }
+.lern-q { font-weight: 700; font-size: 1.05rem; margin: 6px 0 10px; }
+.lern-opts { display: grid; gap: 8px; }
+.lern-opt { text-align: left; font: inherit; padding: 12px 14px; border-radius: 14px; border: 2px solid #e6dff0; background: #fff; cursor: pointer; line-height: 1.4; color: inherit; }
+.lern-opt:hover:not(:disabled) { border-color: #b39ddf; background: #faf7ff; }
+.lern-opt.ok { border-color: #8ccaa5; background: #e9f7ee; }
+.lern-opt.bad { border-color: #e99aaa; background: #fdecef; }
+.lern-opt:disabled { cursor: default; }
+.lern-fb { margin-top: 12px; padding: 10px 12px; border-radius: 14px; line-height: 1.5; }
+.lern-fb.ok { background: #e9f7ee; } .lern-fb.bad { background: #fdecef; }
+.lern-order, .lern-sol { list-style: none; padding: 0; margin: 6px 0; }
+.lern-order li { display: flex; gap: 8px; align-items: center; padding: 8px 10px; margin: 5px 0; border-radius: 12px; background: #faf7ff; border: 1.5px solid #e6dff0; cursor: pointer; }
+.lern-order li.ok { background: #e9f7ee; border-color: #8ccaa5; } .lern-order li.bad { background: #fdecef; border-color: #e99aaa; }
+.lern-sol li { padding: 5px 0; }
+.lern .nr { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; border-radius: 99px; background: #fff; border: 1.5px solid #e99aaa; font: 400 1rem/1 "Patrick Hand", cursive; margin-right: 6px; flex: none; }
+.lern-pool { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.lern-chip { font: inherit; text-align: left; padding: 9px 12px; border-radius: 14px; border: 2px dashed #b39ddf; background: #fff; cursor: pointer; color: inherit; line-height: 1.3; }
+.lern-chip:hover { background: #faf7ff; }

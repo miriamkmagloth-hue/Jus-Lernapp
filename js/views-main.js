@@ -74,7 +74,6 @@ export function dashboard(el) {
     if (nr.length) news.push(`<a href="#/fach/${s.id}/ogh">${nr.length} neue OGH-Entscheidung(en) in ${esc(s.name)}</a>`);
   }
   const due = dueCards().length;
-  if (due) news.push(`<a href="#/karten">${due} Karteikarte(n) fällig</a>`);
   if (news.length) html += `<h2>Neu für dich</h2><div class="card"><ul class="list">${news.map(n => `<li>${n}</li>`).join('')}</ul></div>`;
 
   const jobsNow = activeJobs();
@@ -82,7 +81,7 @@ export function dashboard(el) {
 
   html += `<h2>Fächer</h2><div class="grid2">` + st.subjects.map(s => subjectCard(s)).join('') + `</div>`;
   el.innerHTML = html; bind(el);
-  const th = el.querySelector('[data-train-home]'); if (th) import('./views-train.js').then(m => m.homeWidget(th)).catch(e => console.warn(e));
+  const th = el.querySelector('[data-train-home]'); if (th) import('./views-lern.js').then(m => m.lernCard(th)).catch(e => console.warn(e));
 }
 
 function subjectCard(s) {

@@ -28,6 +28,9 @@ const routes = [
   [/^#\/fach\/([^/]+)\/fall(?:\/([^/]+))?$/, learn.caseView, 'faecher'],
   [/^#\/fach\/([^/]+)\/simulation\/([^/]+)$/, learn.oralView, 'faecher'],
   [/^#\/fach\/([^/]+)(?:\/([^/]+))?$/, subj.subjectView, 'faecher'],
+  [/^#\/lernen$/, el => import('./views-lern.js').then(m => m.lernHome(el)), 'lernen'],
+  [/^#\/lernen\/einheit$/, el => import('./views-lern.js').then(m => m.lernSession(el)), 'lernen'],
+  [/^#\/lernen\/start\/([^/]+)(?:\/(.+))?$/, (el, m1, a) => import('./views-lern.js').then(m => m.lernStart(el, m1, a)), 'lernen'],
   [/^#\/karten$/, el => import('./views-train.js').then(m => m.trainHome(el)), 'karten'],
   [/^#\/karten\/lernen\/([^/]+)$/, (el, mode) => import('./views-train.js').then(m => m.sessionView(el, mode)), 'karten'],
   [/^#\/karten\/thema\/([^/]+)$/, (el, id) => import('./views-train.js').then(m => m.topicView(el, id)), 'karten'],
@@ -52,7 +55,7 @@ export function render(force = false) {
     const m = hash.match(re);
     if (m) {
       $$('#bottomnav a').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
-      const isTop = ['#/', '#', '', '#/faecher', '#/karten', '#/statistik', '#/einstellungen'].includes(hash);
+      const isTop = ['#/', '#', '', '#/faecher', '#/lernen', '#/karten', '#/statistik', '#/einstellungen'].includes(hash);
       $('#backBtn').hidden = isTop;
       if (hash !== currentHash) window.scrollTo(0, 0);
       currentHash = hash;
