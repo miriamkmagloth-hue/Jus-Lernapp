@@ -440,7 +440,7 @@ export async function akView(el, anchor) {
     openModal(`<div class="row between"><h3 style="margin:0">💬 Meine Kommentare (${ns.length})</h3><button class="btn ghost" data-x>✕</button></div>
       ${ns.length ? `<ul class="list">${ns.map(({ n, b }) => `<li><a class="item" href="#" data-jump="${n.id}" style="display:block"><div class="tiny muted">${esc((n.quote ? '„' + n.quote + '“' : n.key).slice(0, 100))}</div><div class="small" style="white-space:pre-wrap">${esc(n.text.slice(0, 220))}${n.text.length > 220 ? ' …' : ''}</div>${b ? '' : '<div class="tiny" style="color:#b44">Stelle im Skript nicht mehr gefunden</div>'}</a></li>`).join('')}</ul>` : '<p class="small muted">Noch keine Kommentare. Tippe auf „✏️ Kommentieren“ und dann auf eine Stelle im Skript.</p>'}`, c => {
       c.querySelector('[data-x]').onclick = closeModal;
-      c.querySelectorAll('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); const n = notes().find(x => x.id === a.dataset.jump); closeModal(); goEl(findBlock(n)); });
+      c.querySelectorAll('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); const n = notes().find(x => x.id === a.dataset.jump); closeModal(); const b = findBlock(n); if (b) goEl(b); else showOrphan(n.id); });
     });
   };
   decorate();
