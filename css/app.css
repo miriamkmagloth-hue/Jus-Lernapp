@@ -404,3 +404,5 @@ body.has-player .ak-fab { bottom: calc(170px + var(--safe-bottom)); }
 .modal-card.bv canvas{display:block}
 .modal-card.bv .bv-hl{position:absolute;border:3px solid #ff8fc0;border-radius:10px;background:rgba(255,200,225,.25);pointer-events:none}
 .modal-card.bv .bv-msg{padding:16px;text-align:center}
+.ak-sn.ak-orph-one { border-style: dashed; background: #fffdf3; }
+.ak-orph-h { font-family: "Patrick Hand", cursive; font-size: 1rem; color: #8a6a12; }

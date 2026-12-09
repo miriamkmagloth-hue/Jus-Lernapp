@@ -310,7 +310,7 @@ export async function akView(el, anchor) {
         if (pos) { parts.push(esc(t.slice(pos))); work.push([n, parts.join('')]); }
       }
       for (const [n, h] of work) { const sp = document.createElement('span'); sp.innerHTML = h; n.replaceWith(sp); }
-      root.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.rz'); if (!a) return; e.preventDefault(); e.stopPropagation(); openBook(a.dataset.b, a.dataset.rz); }, true);
+      root.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.rz'); if (!a || commenting) return; e.preventDefault(); e.stopPropagation(); openBook(a.dataset.b, a.dataset.rz); }, true);
     }
   }
   const go = id => { const t = root.getElementById(id); if (!t) return; const d = t.getBoundingClientRect().top - 120; window.scrollTo({ top: d + window.scrollY, behavior: Math.abs(d) > 4000 ? 'auto' : 'smooth' }); };
@@ -332,6 +332,7 @@ export async function akView(el, anchor) {
     let b = blocks.find(x => keyOf(x) === n.key);
     if (!b && n.key.length >= 30) b = blocks.find(x => keyOf(x).startsWith(n.key.slice(0, 40)));
     if (!b && n.quote && n.quote.length >= 12) { const c = blocks.filter(x => KEYS.get(x).includes(n.quote)); if (c.length) b = c.sort((x, y) => Math.abs(x.dataset.bi - n.idx) - Math.abs(y.dataset.bi - n.idx))[0]; }
+    if (!b && n.quote && n.quote.length >= 12) { let best = 0; for (const x of blocks) { const v = sim(n.quote, KEYS.get(x)) - Math.abs(x.dataset.bi - n.idx) / 100000; if (v > best) { best = v; b = x; } } if (best < 0.85) b = null; }
     if (!b) { let best = 0; for (const x of blocks) { const v = sim(n.key, keyOf(x)) - Math.abs(x.dataset.bi - n.idx) / 100000; if (v > best) { best = v; b = x; } } if (best < 0.75) b = null; }
     b = b || null; placeCache.set(ck, b);
     // neue Stelle merken, damit es beim nächsten Update wieder passt
@@ -357,30 +358,47 @@ export async function akView(el, anchor) {
     el.querySelector('[data-n]').textContent = notes().length;
     main.querySelector('.note-orphans')?.remove();
     const orphans = notes().filter(n => !findBlock(n));
-    if (orphans.length) { const o = document.createElement('div'); o.className = 'note-orphans'; o.innerHTML = `<h3>💬 Kommentare ohne Stelle</h3><p style="font-size:.9em">Diese Stellen gibt es in der neuen Skript-Fassung nicht mehr wörtlich. Der Kommentar bleibt erhalten.</p>` + orphans.map(n => `<div class="note-print" style="display:block"><div style="font-size:.85em;opacity:.7">früher bei: „${esc(n.quote || n.key)}“</div>${esc(n.text).replace(/\n/g, '<br>')}</div>`).join(''); main.appendChild(o); }
+    if (orphans.length) { const o = document.createElement('div'); o.className = 'note-orphans'; o.innerHTML = `<h3>💬 Kommentare ohne Stelle</h3><p style="font-size:.9em">Diese Stellen gibt es in der neuen Skript-Fassung nicht mehr wörtlich. Der Kommentar bleibt erhalten.</p>` + orphans.map(n => `<div class="note-print note-orph" data-orph="${n.id}" style="display:block;cursor:pointer" title="Öffnen, neu zuordnen oder löschen"><div style="font-size:.85em;opacity:.7">früher bei: „${esc(n.quote || n.key)}“</div>${esc(n.text).replace(/\n/g, '<br>')}<div class="note-badge" style="margin:6px 0 0" data-orph="${n.id}">📍 öffnen / neu zuordnen</div></div>`).join(''); main.appendChild(o); }
+    lastOrph = orphans;
     lastBy = by; el.querySelector('.ak-layout').classList.toggle('no-notes', !notes().length); layoutSide();
   }
   // Kommentarspalte rechts (nur auf breiten Bildschirmen sichtbar)
-  let lastBy = new Map();
+  let lastBy = new Map(), lastOrph = [], reattach = null;
   const side = el.querySelector('.ak-side-in');
   function layoutSide() {
     if (!side.offsetParent) { side.innerHTML = ''; return; }
-    const entries = [...lastBy].sort((x, y) => +x[0].dataset.bi - +y[0].dataset.bi);
-    side.innerHTML = entries.length ? entries.map(([b, ns], i) => `<div class="ak-sn" data-i="${i}">${ns.map(n => `<div class="ak-sn-one">${n.quote ? `<div class="tiny muted">„${esc(n.quote.slice(0, 60))}${n.quote.length > 60 ? '…' : ''}“</div>` : ''}<div class="ak-sn-t">${esc(n.text)}</div></div>`).join('')}</div>`).join('')
+    const anchor = n => blocks[Math.max(0, Math.min(blocks.length - 1, n.idx || 0))];
+    const entries = [...lastBy, ...lastOrph.map(n => [anchor(n), [n], true])].sort((x, y) => +x[0].dataset.bi - +y[0].dataset.bi);
+    side.innerHTML = entries.length ? entries.map(([b, ns, orph], i) => orph
+      ? `<div class="ak-sn ak-orph-one" data-i="${i}"><div class="ak-orph-h">📍 Stelle nicht mehr gefunden – antippen</div><div class="tiny muted">früher: „${esc((ns[0].quote || ns[0].key).slice(0, 60))}…“</div><div class="ak-sn-t">${esc(ns[0].text)}</div></div>`
+      : `<div class="ak-sn" data-i="${i}">${ns.map(n => `<div class="ak-sn-one">${n.quote ? `<div class="tiny muted">„${esc(n.quote.slice(0, 60))}${n.quote.length > 60 ? '…' : ''}“</div>` : ''}<div class="ak-sn-t">${esc(n.text)}</div></div>`).join('')}</div>`).join('')
       : '<div class="small muted" style="padding:8px">Noch keine Kommentare. Unten rechts auf „✏️ Kommentieren“ tippen und dann eine Stelle im Skript anklicken.</div>';
     const base = side.getBoundingClientRect().top;
     let minTop = 0;
     side.querySelectorAll('.ak-sn').forEach(c => {
-      const [b, ns] = entries[+c.dataset.i];
+      const [b, ns, orph] = entries[+c.dataset.i];
       const want = b.getBoundingClientRect().top - base;
       const top = Math.max(want, minTop);
       c.style.top = top + 'px';
       minTop = top + c.offsetHeight + 8;
-      c.onclick = () => showNotes(ns.map(n => n.id), b);
+      c.onclick = () => orph ? showOrphan(ns[0].id) : showNotes(ns.map(n => n.id), b);
       c.onmouseenter = () => b.classList.add('note-focus');
       c.onmouseleave = () => b.classList.remove('note-focus');
     });
     side.style.minHeight = minTop + 'px';
+  }
+  function showOrphan(id) {
+    const n = notes().find(x => x.id === id); if (!n) return;
+    openModal(`<div class="row between"><h3 style="margin:0">💬 Kommentar ohne Stelle</h3><button class="btn ghost" data-x>✕</button></div>
+      <div class="small muted" style="margin:8px 0;border-left:3px solid #f0c64a;padding-left:8px">früher bei: „${esc(n.quote || n.key)}“</div>
+      <div class="card" style="margin:10px 0;background:#fff8d6;border:1.5px solid #f0c64a;white-space:pre-wrap">${esc(n.text)}</div>
+      <p class="small">Diese Stelle gibt es in der neuen Skript-Fassung nicht mehr wörtlich. Du kannst den Kommentar einer neuen Stelle zuordnen: auf „📍 neu zuordnen“ tippen und dann die passende Stelle im Skript antippen.</p>
+      <div class="row between" style="flex-wrap:wrap;gap:8px"><button class="btn ghost small" data-del>🗑 löschen</button><button class="btn secondary small" data-edit>✏️ Text bearbeiten</button><button class="btn small" data-re>📍 neu zuordnen</button></div>`, c => {
+      c.querySelector('[data-x]').onclick = closeModal;
+      c.querySelector('[data-del]').onclick = () => { if (confirm('Kommentar löschen?')) { saveNote({ ...n, deleted: Date.now() }); closeModal(); decorate(); } };
+      c.querySelector('[data-edit]').onclick = () => { closeModal(); openModal(`<div class="row between"><h3 style="margin:0">✏️ Kommentar bearbeiten</h3><button class="btn ghost" data-x>✕</button></div><textarea data-t rows="6" style="width:100%">${esc(n.text)}</textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-save>Speichern</button></div>`, c2 => { c2.querySelector('[data-x]').onclick = closeModal; c2.querySelector('[data-save]').onclick = () => { const t = c2.querySelector('[data-t]').value.trim(); if (t) saveNote({ ...n, text: t }); closeModal(); decorate(); }; }); };
+      c.querySelector('[data-re]').onclick = () => { closeModal(); reattach = n; setMode(true); const h = el.querySelector('[data-hint]'); h.hidden = false; h.textContent = '📍 Tippe jetzt die Stelle im Skript an, zu der dieser Kommentar gehören soll.'; };
+    });
   }
   new ResizeObserver(() => layoutSide()).observe(host);
   function highlight(b, quote) {
@@ -415,7 +433,7 @@ export async function akView(el, anchor) {
     });
   }
   let commenting = false;
-  const setMode = on => { commenting = on; main.classList.toggle('commenting', on); el.querySelector('[data-mode]').textContent = on ? '✅ Fertig' : '✏️ Kommentieren'; el.querySelector('[data-hint]').hidden = !on; };
+  const setMode = on => { if (!on) { reattach = null; const h = el.querySelector('[data-hint]'); if (h) h.textContent = 'Tippe auf einen Absatz, Listenpunkt oder eine Tabellenzeile, um dazu etwas zu schreiben. Du kannst vorher auch ein paar Wörter markieren – die werden dann gelb hervorgehoben.'; } commenting = on; main.classList.toggle('commenting', on); el.querySelector('[data-mode]').textContent = on ? '✅ Fertig' : '✏️ Kommentieren'; el.querySelector('[data-hint]').hidden = !on; };
   el.querySelector('[data-mode]').onclick = () => setMode(!commenting);
   el.querySelector('[data-list]').onclick = () => {
     const ns = notes().map(n => ({ n, b: findBlock(n) })).sort((x, y) => (+(x.b?.dataset.bi) || 0) - (+(y.b?.dataset.bi) || 0));
@@ -535,6 +553,17 @@ export async function akView(el, anchor) {
   el.querySelector('[data-prev]').onclick = () => show(cur - 1);
 
   root.addEventListener('click', async e => {
+    const orph = e.target.closest('[data-orph]');
+    if (orph) { e.preventDefault(); e.stopPropagation(); showOrphan(orph.dataset.orph); return; }
+    if (reattach && commenting) {
+      const b = e.target.closest('[data-bi]');
+      if (b && main.contains(b) && !b.closest('.note-orphans')) {
+        e.preventDefault(); e.stopPropagation();
+        const q = reattach.quote && KEYS.get(b).includes(reattach.quote) ? reattach.quote : '';
+        saveNote({ ...reattach, key: keyOf(b), idx: +b.dataset.bi, quote: q });
+        reattach = null; placeCache.clear(); setMode(false); decorate(); goEl(b); return;
+      }
+    }
     const badge = e.target.closest('.note-badge');
     if (badge) { e.preventDefault(); e.stopPropagation(); showNotes(badge.dataset.notes.split(','), badge.closest('[data-bi]')); return; }
     const a = e.target.closest('a');
