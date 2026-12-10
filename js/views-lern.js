@@ -250,6 +250,7 @@ function summary(el) {
 }
 
 // Kleine Karte für die Übersicht
+export async function lernSummary() { if (!(await load())) return null; return stats(items.filter(i => isOn(i.g))); }
 export async function lernCard(box) {
   if (!(await load())) { box.innerHTML = ''; return; }
   const all = stats(items), [ic, il] = ampel(all);

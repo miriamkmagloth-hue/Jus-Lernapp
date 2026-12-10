@@ -132,9 +132,7 @@ export function computePlan(sub, exam) {
   if (!exam.date) { status = 'offen'; message = 'Kein Prüfungstermin eingetragen – trag einen Termin ein, dann rechne ich mit deiner tatsächlichen Zeit.'; }
   else if (avail.days <= 0) { status = 'vorbei'; message = 'Der Prüfungstermin ist vorbei. Trag ein, wie es gelaufen ist – bei Bedarf rechnet der Plan dann mit dem Ersatztermin weiter.'; }
   else if (!inScope.length) { status = 'offen'; message = 'Noch keine Kapitel – verarbeite zuerst die Lehrbücher.'; }
-  else if (need <= usable) { status = 'gut'; message = `Mit ${exam.hoursPerDay} h pro Lerntag reicht es für ein Sehr gut (nötig wären ca. ${h(hoursSehrGut)} h).`; }
-  else if (needFaelle <= usable) { status = 'knapp'; message = `Für ein Sehr gut bräuchtest du ca. ${h(hoursSehrGut)} h pro Lerntag (eingeplant: ${exam.hoursPerDay} h). Für „Fälle sicher lösen“ reicht deine Zeit (ca. ${h(hoursFaelle)} h nötig) – darauf ist der Plan ausgerichtet.`; }
-  else { status = 'eng'; message = `Für ein Sehr gut bräuchtest du ca. ${h(hoursSehrGut)} h, für „Fälle sicher lösen“ ca. ${h(hoursFaelle)} h pro Lerntag (eingeplant: ${exam.hoursPerDay} h). Ich habe priorisiert: Das Wichtigste ist voll eingeplant, der Rest nur, wenn Zeit bleibt.`; }
+  else { status = 'aktiv'; message = `Noch ${avail.studyDays} Lerntage bis zur Klausur. Die App ergänzt dein Lernen: Was im Lernprogramm sitzt, siehst du unten.`; }
 
   const todayOff = offReason(todayIso());
   return { pace, chapters, inScope, need, needFaelle, hoursSehrGut, hoursFaelle, readiness, available: avail.minutes, usable, days: avail.days, studyDays: avail.studyDays, offDays: avail.off, offList: avail.offList || [], ratio, status, message, todayOff, today: todayOff ? [] : todaySuggestions(sorted, exam) };
