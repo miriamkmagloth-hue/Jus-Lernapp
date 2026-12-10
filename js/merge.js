@@ -107,6 +107,7 @@ function mergeProgress(a = {}, b = {}) {
   out.lern = { ...(b.lern || {}), ...(a.lern || {}) };
   for (const [k, x] of Object.entries(b.lern || {})) { const y = a.lern?.[k]; if (y && (x.last || 0) > (y.last || 0)) out.lern[k] = x; }
   out.lernLog = union(a.lernLog, b.lernLog).slice(-5000);
+  out.lernGebiete = (a.lernAt || 0) >= (b.lernAt || 0) ? (a.lernGebiete || []) : (b.lernGebiete || []);
   for (const k of Object.keys(b)) if (!(k in out)) out[k] = b[k];
   return out;
 }

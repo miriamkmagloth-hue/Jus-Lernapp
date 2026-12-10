@@ -444,3 +444,7 @@ body.has-player .ak-fab { bottom: calc(170px + var(--safe-bottom)); }
 .lern-pool { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .lern-chip { font: inherit; text-align: left; padding: 9px 12px; border-radius: 14px; border: 2px dashed #b39ddf; background: #fff; cursor: pointer; color: inherit; line-height: 1.3; }
 .lern-chip:hover { background: #faf7ff; }
+.lern-sel { display: flex; flex-wrap: wrap; gap: 8px; }
+.lern-tg { font: inherit; padding: 8px 12px; border-radius: 99px; border: 2px dashed #ccc; background: #fff; color: #888; cursor: pointer; }
+.lern-tg.on { border: 2px solid #8ccaa5; background: #e9f7ee; color: inherit; font-weight: 600; }
+.lern-g.off { opacity: .45; }

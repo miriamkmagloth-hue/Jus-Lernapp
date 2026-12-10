@@ -26,6 +26,16 @@ async function load() {
   return D;
 }
 const prog = () => store.state.progress.lern || {};
+// gewählte Rechtsgebiete (leer = alle)
+const chosenG = () => store.state.progress.lernGebiete || [];
+const isOn = g => !chosenG().length || chosenG().includes(g);
+function toggleG(g, all) {
+  store.update(s => {
+    let c = s.progress.lernGebiete && s.progress.lernGebiete.length ? [...s.progress.lernGebiete] : [...all];
+    c = c.includes(g) ? c.filter(x => x !== g) : [...c, g];
+    s.progress.lernGebiete = c.length === all.length ? [] : c; s.progress.lernAt = Date.now();
+  });
+}
 const stOf = id => prog()[id] || null;
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -66,7 +76,7 @@ const daysLeft = () => Math.max(0, Math.ceil((new Date(KLAUSUR + 'T08:00:00') - 
 // ---------- Auswahl für eine Einheit ----------
 function pick({ kind = 'mix', g = null, n = 10, ids = null } = {}) {
   const now = Date.now();
-  let pool = items.filter(i => (kind === 'mix' || i.kind === kind) && (!g || i.g === g) && (!ids || ids.includes(i.id)));
+  let pool = items.filter(i => (kind === 'mix' || i.kind === kind) && (g ? i.g === g : (ids || isOn(i.g))) && (!ids || ids.includes(i.id)));
   if (ids) return shuffle(pool).slice(0, n);
   const due = shuffle(pool.filter(i => stOf(i.id) && stOf(i.id).due <= now)).sort((a, b) => stOf(a.id).b - stOf(b.id).b);
   // neue Aufgaben: schwache und noch nicht geübte Gebiete zuerst, Erbrecht etwas häufiger
@@ -101,7 +111,7 @@ export async function lernHome(el) {
         <div><h2 style="margin:0">Aktiv wiederholen</h2><div class="small muted">Mini-Fälle und Prüfschemata aus deinem Skript – ohne Gesetzestext.</div></div>
         <div class="lern-days"><b>${daysLeft()}</b><span>Tage bis zur Klausur</span></div>
       </div>
-      <a class="btn lern-big" href="#/lernen/start/mix">▶ 5 Minuten lernen <span>${all.due ? all.due + ' fällig · ' : ''}10 Aufgaben</span></a>
+      <a class="btn lern-big" href="#/lernen/start/mix">▶ 5 Minuten lernen <span>10 Aufgaben${chosenG().length ? ' · nur ' + gs.filter(isOn).length + ' gewählte Gebiete' : ''}</span></a>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <a class="btn secondary small" href="#/lernen/start/fall">⚖️ Nur Mini-Fälle</a>
         <a class="btn secondary small" href="#/lernen/start/puzzle">🧩 Nur Prüfschemata</a>
@@ -110,6 +120,11 @@ export async function lernHome(el) {
       </div>
     </div>
 
+    <h2>Was willst du üben?</h2>
+    <div class="card"><div class="small muted" style="margin-bottom:8px">Tippe die Rechtsgebiete an, die in deinen Lerneinheiten vorkommen sollen. Abgewählte Gebiete kommen nicht mehr dran, bis du sie wieder einschaltest.</div>
+      <div class="lern-sel">${gs.map(g => `<button class="lern-tg ${isOn(g) ? 'on' : ''}" data-tg="${esc(g)}">${isOn(g) ? '✓' : '＋'} ${ICON[g] || ''} ${esc(g)} <span class="tiny">(${items.filter(i => i.g === g).length})</span></button>`).join('')}</div>
+      <div class="tiny muted" style="margin-top:8px">${chosenG().length ? `${gs.filter(isOn).length} von ${gs.length} Gebieten gewählt · <a href="#" data-allg>alle einschalten</a>` : 'Alle Gebiete sind gewählt.'}</div></div>
+
     <h2>Mein Lernstand</h2>
     <div class="card lern-total">
       <div class="row between"><span>${ic} <strong>${il}</strong></span><span class="small muted">${all.seen} von ${all.total} Aufgaben geübt</span></div>
@@ -117,7 +132,7 @@ export async function lernHome(el) {
       <div class="row between small"><span><strong>${all.mastered}</strong> sitzen (3× in Folge richtig)</span><span>${all.acc != null ? `Trefferquote <strong>${all.acc} %</strong>` : ''}${wk != null ? ` · diese Woche ${wk} % (${week.length})` : ''}</span></div>
     </div>
     <div class="lern-gebiete">
-      ${gs.map(g => { const s = stats(items.filter(i => i.g === g)), [a, l, cls] = ampel(s); return `<a class="lern-g ${cls}" href="#/lernen/start/mix/${encodeURIComponent(g)}">
+      ${gs.map(g => { const s = stats(items.filter(i => i.g === g)), [a, l, cls] = ampel(s); return `<a class="lern-g ${cls} ${isOn(g) ? '' : 'off'}" href="#/lernen/start/mix/${encodeURIComponent(g)}">
         <div class="row between"><span class="lern-gn">${ICON[g] || ''} ${esc(g)}</span><span class="tiny">${a} ${l}</span></div>
         <div class="lern-bar"><span style="width:${s.pct}%"></span></div>
         <div class="tiny muted">${s.mastered}/${s.total} sitzen${s.acc != null ? ` · ${s.acc} % richtig` : ''}${s.due ? ` · ${s.due} fällig` : ''}</div></a>`; }).join('')}
@@ -128,6 +143,11 @@ export async function lernHome(el) {
       <div class="row" style="gap:6px"><a class="btn secondary small" href="#/skript-ak/${encodeURIComponent(i.a)}">📘 Skript</a><a class="btn small" href="#/lernen/start/eins/${encodeURIComponent(i.id)}">nochmal</a></div></li>`).join('')}</ul></div>`
       : `<div class="card small muted">${all.seen ? 'Gerade keine offenen Fehler – sehr gut!' : 'Sobald du übst, siehst du hier, was noch nicht sitzt – mit direktem Link zur Stelle im Skript.'}</div>`}
   </div>`;
+  el.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => {
+    if (isOn(b.dataset.tg) && gs.filter(isOn).length === 1) return; // mindestens ein Gebiet
+    toggleG(b.dataset.tg, gs); lernHome(el);
+  });
+  const ag = el.querySelector('[data-allg]'); if (ag) ag.onclick = e => { e.preventDefault(); store.update(s => { s.progress.lernGebiete = []; s.progress.lernAt = Date.now(); }); lernHome(el); };
 }
 
 // ---------- Einheit ----------
