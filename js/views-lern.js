@@ -213,12 +213,14 @@ function puzzle(el, p, head) {
     const ok = checked && chosen.every((x, i) => x.k === i);
     el.innerHTML = `<div class="lern">${head}
       <div class="card pastel-card pc-1"><div class="tiny muted">${ICON[p.g] || ''} ${esc(p.g)} · Prüfschema</div><h3 style="margin:4px 0">${esc(p.title)}</h3>
+        ${p.who ? `<div class="who-chip">${esc(p.who)}</div>` : ''}
+        ${p.law ? `<div class="tiny muted" style="margin:4px 0">📜 Ableiten aus: ${esc(p.law)}</div>` : ''}
         <div class="small">Tippe die Prüfschritte in der <strong>richtigen Reihenfolge</strong> an.</div></div>
       <div class="card"><div class="tiny muted">Deine Reihenfolge</div>
         <ol class="lern-order">${chosen.map((x, i) => `<li class="${checked ? (x.k === i ? 'ok' : 'bad') : ''}" data-back="${i}"><span class="nr">${i + 1}</span>${esc(x.t)}</li>`).join('') || '<li class="tiny muted" style="list-style:none">– noch leer –</li>'}</ol>
         ${checked ? '' : `<div class="tiny muted" style="margin-top:8px">Zur Auswahl</div><div class="lern-pool">${left.map(x => `<button class="lern-chip" data-pick="${x.k}">${esc(x.t)}</button>`).join('')}</div>`}
         <div data-fb>${checked ? `<div class="lern-fb ${ok ? 'ok' : 'bad'}"><b>${ok ? '✓ Alles in der richtigen Reihenfolge.' : '✗ So ist es richtig:'}</b>
-          <ol class="lern-sol">${p.steps.map((t, i) => `<li><span class="nr">${i + 1}</span><b>${esc(t)}</b>${p.d && p.d[i] ? `<div class="tiny muted">${esc(p.d[i])}${p.d[i].length >= 160 ? ' …' : ''}</div>` : ''}</li>`).join('')}</ol></div>
+          <ol class="lern-sol">${p.steps.map((t, i) => `<li><span class="nr">${i + 1}</span><b>${esc(t)}</b>${p.d && p.d[i] ? `<div class="tiny muted">${esc(p.d[i])}</div>` : ''}</li>`).join('')}</ol></div>
           <div class="row between" style="margin-top:10px"><a class="btn ghost small" href="#/skript-ak/${encodeURIComponent(p.anchor)}">📘 Im Skript</a><button class="btn" data-go>Weiter ›</button></div>`
           : (left.length ? '' : '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn secondary small" data-reset>↺ neu</button><button class="btn" data-check>Prüfen</button></div>')}</div>
       </div></div>`;
