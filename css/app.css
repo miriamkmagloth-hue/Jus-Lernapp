@@ -457,3 +457,17 @@ body.has-player .ak-fab { bottom: calc(170px + var(--safe-bottom)); }
 .lern-rec .nr { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e6dff0; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 700; }
 .lern-rec li.on .nr { background: #b2dfc4; }
 .lern-rate { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 6px; }
+
+.gd-schema .lern-rec li { padding: 6px 10px; margin: 4px 0; }
+.gd-schema .lern-rec li.miss { background: #fdf3f5; border-color: #f0b8c4; }
+.gd-step { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: #f3effb; border: 2px solid #c9b8ea; display: flex; flex-direction: column; gap: 2px; }
+.gd-step span { font-size: .8rem; color: #7a6c96; } .gd-step b { font-size: 1.1rem; } .gd-step i { font-style: normal; font-size: .85rem; color: #6b5a8e; }
+.heute-in { position: relative; margin-top: 8px; }
+.heute-in input { width: 100%; font: inherit; padding: 10px 12px; border-radius: 14px; border: 2px solid #e6dff0; background: #fff; box-sizing: border-box; }
+.heute-sug { display: grid; gap: 4px; margin-top: 4px; }
+.heute-sug button { text-align: left; font: inherit; padding: 8px 12px; border-radius: 12px; border: 1.5px solid #e6dff0; background: #faf7ff; cursor: pointer; color: inherit; display: flex; flex-direction: column; }
+.heute-sug button span { font-size: .78rem; color: #7a6c96; }
+.heute-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.hc { display: inline-flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; border-radius: 99px; background: #e9f7ee; border: 1.5px solid #b2dfc4; font-size: .9rem; }
+.hc.note { background: #fff8dc; border-color: #f0dc8c; }
+.hc button { border: 0; background: rgba(0,0,0,.06); border-radius: 50%; width: 22px; height: 22px; cursor: pointer; font-size: 14px; line-height: 1; }

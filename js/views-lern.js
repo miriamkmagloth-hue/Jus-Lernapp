@@ -25,6 +25,8 @@ async function load() {
     ...D.cases.map(c => ({ ...c, kind: 'fall', title: c.t })),
     ...D.puzzles.map(p => ({ ...p, kind: 'puzzle', a: p.anchor }))
   ];
+  const pz = new Map(D.puzzles.map(p => [p.id, p]));
+  for (const g of D.guided || []) { const p = pz.get(g.schema); if (p) items.push({ ...g, kind: 'guided', title: p.title + ' – am Fall', g: p.g, a: p.anchor, sch: p }); }
   byId = new Map(items.map(i => [i.id, i]));
   return D;
 }
@@ -79,7 +81,7 @@ const daysLeft = () => Math.max(0, Math.ceil((new Date(KLAUSUR + 'T08:00:00') - 
 // ---------- Auswahl für eine Einheit ----------
 function pick({ kind = 'mix', g = null, n = 10, ids = null } = {}) {
   const now = Date.now();
-  let pool = items.filter(i => (kind === 'mix' || i.kind === kind) && (g ? i.g === g : (ids || isOn(i.g))) && (!ids || ids.includes(i.id)));
+  let pool = items.filter(i => (kind === 'mix' ? i.kind !== 'puzzle' : i.kind === kind) && (g ? i.g === g : (ids || isOn(i.g))) && (!ids || ids.includes(i.id)));
   if (ids) return shuffle(pool).slice(0, n);
   const due = shuffle(pool.filter(i => stOf(i.id) && stOf(i.id).due <= now)).sort((a, b) => stOf(a.id).b - stOf(b.id).b);
   // neue Aufgaben: schwache und noch nicht geübte Gebiete zuerst, Erbrecht etwas häufiger
@@ -88,7 +90,7 @@ function pick({ kind = 'mix', g = null, n = 10, ids = null } = {}) {
   const rest = shuffle(pool.filter(i => stOf(i.id) && stOf(i.id).due > now)).sort((a, b) => stOf(a.id).due - stOf(b.id).due);
   let out = [...due, ...fresh, ...rest];
   if (kind === 'mix') { // etwa 6 Fälle, 4 Puzzles
-    const f = out.filter(i => i.kind === 'fall'), p = out.filter(i => i.kind === 'puzzle');
+    const f = out.filter(i => i.kind === 'fall'), p = out.filter(i => i.kind === 'guided');
     const nf = Math.min(f.length, Math.round(n * 0.6)), np = Math.min(p.length, n - nf);
     out = shuffle([...f.slice(0, nf + (n - nf - np)), ...p.slice(0, np)]);
   }
@@ -117,11 +119,14 @@ export async function lernHome(el) {
       <a class="btn lern-big" href="#/lernen/start/mix">▶ 5 Minuten lernen <span>10 Aufgaben${chosenG().length ? ' · nur ' + gs.filter(isOn).length + ' gewählte Gebiete' : ''}</span></a>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <a class="btn secondary small" href="#/lernen/start/fall">⚖️ Nur Mini-Fälle</a>
-        <a class="btn secondary small" href="#/lernen/start/puzzle">📋 Nur Prüfschemata</a>
+        ${items.some(i => i.kind === 'guided') ? `<a class="btn secondary small" href="#/lernen/start/guided">🧭 Schemata am Fall</a>` : ''}
         ${w.length ? `<a class="btn secondary small" href="#/lernen/start/fehler">🔁 Meine Fehler (${w.length})</a>` : ''}
         <a class="btn ghost small" href="#/skript-ak">📘 Skript</a><a class="btn ghost small" href="#/skript-ak/k15">⚡ Kurzfassung</a><a class="btn ghost small" href="#/skript-ak/k16">📋 Schemata kompakt</a>
       </div>
     </div>
+
+    <h2>📝 Heute gelernt</h2>
+    <div class="card heute" data-heute></div>
 
     <h2>Was willst du üben?</h2>
     <div class="card"><div class="small muted" style="margin-bottom:8px">Tippe die Rechtsgebiete an, die in deinen Lerneinheiten vorkommen sollen. Abgewählte Gebiete kommen nicht mehr dran, bis du sie wieder einschaltest.</div>
@@ -150,6 +155,7 @@ export async function lernHome(el) {
     if (isOn(b.dataset.tg) && gs.filter(isOn).length === 1) return; // mindestens ein Gebiet
     toggleG(b.dataset.tg, gs); lernHome(el);
   });
+  heuteCard(el.querySelector('[data-heute]'));
   const ag = el.querySelector('[data-allg]'); if (ag) ag.onclick = e => { e.preventDefault(); store.update(s => { s.progress.lernGebiete = []; s.progress.lernAt = Date.now(); }); lernHome(el); };
 }
 
@@ -159,7 +165,8 @@ export async function lernStart(el, mode, arg) {
   let q;
   if (mode === 'fehler') q = pick({ ids: weak().map(x => x.i.id), n: 10 });
   else if (mode === 'eins') q = [byId.get(arg)].filter(Boolean);
-  else q = pick({ kind: ['fall', 'puzzle'].includes(mode) ? mode : 'mix', g: arg || null });
+  else if (mode === 'heute') q = heuteQueue(arg);
+  else q = pick({ kind: ['fall', 'puzzle', 'guided'].includes(mode) ? mode : 'mix', g: arg || null });
   if (!q.length) { el.innerHTML = '<div class="card">Keine Aufgaben gefunden.</div>'; return; }
   session = { q, i: 0, res: [], again: new Set(), start: Date.now() };
   location.replace('#/lernen/einheit');
@@ -173,10 +180,11 @@ export async function lernSession(el) {
   const item = session.q[session.i];
   const head = `<div class="lern-top"><div class="lern-bar"><span style="width:${Math.round(100 * session.i / session.q.length)}%"></span></div>
     <div class="row between tiny muted"><span>Aufgabe ${session.i + 1} von ${session.q.length}${session.again.has(item.id) ? ' · 🔁 Wiederholung' : ''}</span><a href="#/lernen" class="tiny">✕ beenden</a></div></div>`;
-  if (item.kind === 'fall') fall(el, item, head); else puzzle(el, item, head);
+  if (item.kind === 'fall') fall(el, item, head); else if (item.kind === 'guided') guided(el, item, head); else puzzle(el, item, head);
 }
 
 function next(ok, item) {
+  if (ok === null) { session.i++; return; } // nur gelesen, zählt nicht
   const first = !session.res.some(r => r.id === item.id);
   if (first) record(item.id, ok);
   session.res.push({ id: item.id, ok, first });
@@ -209,31 +217,106 @@ function fall(el, c, head) {
 }
 
 function puzzle(el, p, head) {
-  // Prüfschema aktiv abrufen: erst selbst überlegen, dann Schritt für Schritt aufdecken und selbst bewerten
-  let shown = 0;
-  const n = p.steps.length;
+  // Lesekarte: das Schema in Ruhe durchlesen (für Themen ohne geführten Fall)
+  el.innerHTML = `<div class="lern">${head}
+    <div class="card pastel-card pc-1"><div class="tiny muted">${ICON[p.g] || ''} ${esc(p.g)} · Schema zum Durchlesen</div><h3 style="margin:4px 0">${esc(p.title)}</h3>
+      ${p.who ? `<div class="who-chip">${esc(p.who)}</div>` : ''}${p.law ? `<div class="tiny muted" style="margin:4px 0">📜 ${esc(p.law)}</div>` : ''}</div>
+    <div class="card"><ol class="lern-rec">${p.steps.map((t, i) => `<li class="on"><span class="nr">${i + 1}</span><div><b>${esc(t)}</b>${p.d && p.d[i] ? `<div class="small muted">${esc(p.d[i])}</div>` : ''}</div></li>`).join('')}</ol>
+      <div class="row between" style="margin-top:10px"><a class="btn ghost small" href="#/skript-ak/${encodeURIComponent(p.anchor)}">📘 Im Skript</a><button class="btn" data-go>Weiter ›</button></div></div></div>`;
+  el.querySelector('[data-go]').onclick = () => { next(null, p); lernSession(el); };
+}
+
+function guided(el, gc, head) {
+  // Schema am Fall: pro Prüfschritt eine Frage zum Fall, danach wird der Schritt aufgedeckt
+  let si = 0, allOk = true;
+  const done = [];
+  const schemaBox = (all) => `<div class="card gd-schema"><div class="tiny muted">Dein Prüfschema ${all ? '– komplett' : 'bisher'}</div>
+    <ol class="lern-rec">${gc.steps.map((st, i) => i < done.length || all
+      ? `<li class="on ${done[i] === false ? 'miss' : ''}"><span class="nr">${i + 1}</span><div><b>${esc(st.step)}</b><div class="tiny muted">${esc(st.law)}</div></div></li>`
+      : `<li><span class="nr">${i + 1}</span><div class="muted">${i === done.length ? '← darum geht es jetzt' : ''}</div></li>`).join('')}</ol></div>`;
   const draw = () => {
-    const done = shown >= n;
-    el.innerHTML = `<div class="lern">${head}
-      <div class="card pastel-card pc-1"><div class="tiny muted">${ICON[p.g] || ''} ${esc(p.g)} · Prüfschema abrufen</div><h3 style="margin:4px 0">${esc(p.title)}</h3>
-        ${p.who ? `<div class="who-chip">${esc(p.who)}</div>` : ''}
-        ${p.law ? `<div class="tiny muted" style="margin:4px 0">📜 Ableiten aus: ${esc(p.law)}</div>` : ''}
-        <div class="small">Sag dir die <strong>${n} Prüfschritte</strong> zuerst selbst auf (oder leite sie aus dem Gesetz ab). Dann deck Schritt für Schritt auf und vergleiche.</div></div>
-      <div class="card"><ol class="lern-rec">${p.steps.map((t, i) => i < shown
-        ? `<li class="on"><span class="nr">${i + 1}</span><div><b>${esc(t)}</b>${p.d && p.d[i] ? `<div class="small muted">${esc(p.d[i])}</div>` : ''}</div></li>`
-        : `<li><span class="nr">${i + 1}</span><div class="muted">?</div></li>`).join('')}</ol>
-        ${done ? `<div class="tiny muted" style="margin-top:10px">Wie gut wusstest du es?</div>
-          <div class="lern-rate"><button class="btn" data-r="ok">✓ Alles gewusst</button><button class="btn secondary" data-r="teil">~ Teilweise</button><button class="btn secondary" data-r="nein">✗ Nicht gewusst</button></div>
-          <div style="margin-top:8px"><a class="btn ghost small" href="#/skript-ak/${encodeURIComponent(p.anchor)}">📘 Im Skript</a></div>`
-        : `<div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn secondary small" data-all>Alle aufdecken</button><button class="btn" data-one>Schritt ${shown + 1} aufdecken</button></div>`}
-      </div></div>`;
-    if (done) el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { next(b.dataset.r === 'ok', p); lernSession(el); });
-    else {
-      el.querySelector('[data-one]').onclick = () => { shown++; draw(); const l = el.querySelectorAll('.lern-rec li.on'); l[l.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
-      el.querySelector('[data-all]').onclick = () => { shown = n; draw(); };
+    if (si >= gc.steps.length) {
+      el.innerHTML = `<div class="lern">${head}
+        <div class="card pastel-card pc-0"><div class="tiny muted">${ICON[gc.g] || ''} ${esc(gc.g)} · Schema am Fall</div><h3 style="margin:4px 0">Geschafft: ${esc(gc.sch.title)}</h3>
+          <div class="small">Das sind die Prüfschritte, die du gerade am Fall „${esc(gc.t)}“ durchgegangen bist. Lies sie dir noch einmal durch.</div></div>
+        ${schemaBox(true)}
+        <div class="row between"><a class="btn ghost small" href="#/skript-ak/${encodeURIComponent(gc.a)}">📘 Im Skript</a><button class="btn" data-go>Weiter ›</button></div></div>`;
+      el.querySelector('[data-go]').onclick = () => { next(allOk, gc); lernSession(el); };
+      return;
     }
+    const st = gc.steps[si];
+    const order = shuffle(st.o.map((t, k) => ({ t, k })));
+    el.innerHTML = `<div class="lern">${head}
+      <div class="card pastel-card pc-2 lern-sv"><div class="tiny muted">${ICON[gc.g] || ''} ${esc(gc.g)} · ${esc(gc.sch.title)} am Fall</div><h3 style="margin:4px 0 6px">${esc(gc.t)}</h3>
+        ${gc.who ? `<div class="who-chip">${esc(gc.who)}</div>` : ''}<p style="margin:6px 0 0">${esc(gc.sv)}</p></div>
+      <div class="card"><div class="tiny muted">Prüfschritt ${si + 1} von ${gc.steps.length}</div><div class="lern-q">${esc(st.q)}</div>
+        <div class="lern-opts">${order.map(o => `<button class="lern-opt" data-k="${o.k}">${esc(o.t)}</button>`).join('')}</div><div data-fb></div></div>
+      ${schemaBox(false)}</div>`;
+    el.querySelectorAll('.lern-opt').forEach(b => b.onclick = () => {
+      const k = +b.dataset.k, ok = k === st.c;
+      if (!ok) allOk = false;
+      done.push(ok);
+      el.querySelectorAll('.lern-opt').forEach(x => { x.disabled = true; if (+x.dataset.k === st.c) x.classList.add('ok'); else if (x === b) x.classList.add('bad'); });
+      el.querySelector('[data-fb]').innerHTML = `<div class="lern-fb ${ok ? 'ok' : 'bad'}"><b>${ok ? '✓ Richtig.' : '✗ Nicht ganz.'}</b> ${esc(st.w)}</div>
+        <div class="gd-step"><span>Das war Prüfschritt ${si + 1}:</span><b>${esc(st.step)}</b><i>${esc(st.law)}</i></div>
+        <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-go>${si === gc.steps.length - 1 ? 'Zum ganzen Schema ›' : 'Nächster Prüfschritt ›'}</button></div>`;
+      el.querySelector('[data-go]').onclick = () => { si++; draw(); scrollTo(0, 0); };
+      el.querySelector('[data-fb]').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
   };
   draw();
+}
+
+// ---------- Heute gelernt (mit ChatGPT erarbeitet) ----------
+const today = () => new Date().toLocaleDateString('sv-SE');
+const heuteAll = () => store.state.progress.heute || [];
+const heuteOf = d => heuteAll().find(x => x.d === d) || { d, ids: [], notes: [] };
+function heuteSet(d, fn) {
+  store.update(s => {
+    const all = s.progress.heute ||= [];
+    let x = all.find(y => y.d === d); if (!x) { x = { d, ids: [], notes: [] }; all.push(x); }
+    fn(x);
+    s.progress.heute = all.filter(y => y.ids.length || y.notes.length).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 60);
+  });
+}
+const fmtD = d => { const t = today(), y = new Date(Date.now() - DAY).toLocaleDateString('sv-SE'); return d === t ? 'Heute' : d === y ? 'Gestern' : new Date(d + 'T12:00').toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' }); };
+const norm = t => t.toLowerCase().replace(/§|abgb|\(|\)|\s+/g, ' ').trim();
+function heuteQueue(d) {
+  const x = heuteOf(d || today()), q = [], seen = new Set();
+  const add = i => { if (i && !seen.has(i.id)) { seen.add(i.id); q.push(i); } };
+  for (const id of x.ids) {
+    const p = byId.get(id); if (!p) continue;
+    const gs = items.filter(i => i.kind === 'guided' && i.schema === id);
+    if (gs.length) gs.forEach(add); else add(p);
+    shuffle(items.filter(i => i.kind === 'fall' && i.a === p.anchor)).slice(0, 2).forEach(add);
+  }
+  return q;
+}
+function heuteCard(box) {
+  if (!box) return;
+  const d = today(), x = heuteOf(d);
+  const pz = items.filter(i => i.kind === 'puzzle');
+  const n = heuteQueue(d).length;
+  const prev = heuteAll().filter(y => y.d !== d).slice(0, 5);
+  box.innerHTML = `<div class="small muted">Trag ein, was du heute (zB mit ChatGPT) erarbeitet hast. Am Abend oder unterwegs festigst du es hier mit Fällen.</div>
+    <div class="heute-in"><input type="text" placeholder="zB „GoA“, „1041“, „Pflichtteil“ …" data-hq autocomplete="off"><div class="heute-sug" data-hs></div></div>
+    <div class="heute-chips">${x.ids.map(id => byId.get(id)).filter(Boolean).map(p => `<span class="hc">${esc(p.title)}<button data-rm="${esc(p.id)}" aria-label="entfernen">×</button></span>`).join('')}${x.notes.map((t, i) => `<span class="hc note">✎ ${esc(t)}<button data-rmn="${i}" aria-label="entfernen">×</button></span>`).join('')}</div>
+    ${n ? `<a class="btn lern-big" href="#/lernen/start/heute/${d}">▶ Jetzt festigen <span>${n} Aufgaben zu deinen Themen von heute</span></a>` : (x.notes.length ? '<div class="tiny muted">Zu freien Notizen gibt es noch keine Aufgaben – wähl am besten ein Thema aus der Vorschlagsliste.</div>' : '')}
+    ${prev.length ? `<div class="tiny muted" style="margin-top:10px">Frühere Tage</div><ul class="lern-weak">${prev.map(y => { const c = heuteQueue(y.d).length; return `<li><div><div class="item-title">${fmtD(y.d)}</div><div class="tiny muted">${esc([...y.ids.map(id => byId.get(id)?.title).filter(Boolean), ...y.notes].join(' · '))}</div></div>${c ? `<a class="btn secondary small" href="#/lernen/start/heute/${y.d}">festigen</a>` : ''}</li>`; }).join('')}</ul>` : ''}`;
+  const inp = box.querySelector('[data-hq]'), sug = box.querySelector('[data-hs]');
+  const show = () => {
+    const v = norm(inp.value); if (v.length < 2) { sug.innerHTML = ''; return; }
+    const words = v.split(' ').filter(Boolean);
+    const hits = pz.filter(p => !x.ids.includes(p.id) && words.every(w => norm(p.title + ' ' + p.law).includes(w))).sort((p, q) => (norm(q.title).includes(words[0]) ? 1 : 0) - (norm(p.title).includes(words[0]) ? 1 : 0)).slice(0, 8);
+    sug.innerHTML = hits.map(p => `<button data-add="${esc(p.id)}"><b>${esc(p.title)}</b><span>${ICON[p.g] || ''} ${esc(p.g)}</span></button>`).join('')
+      + `<button data-note><span>Als freie Notiz speichern: „${esc(inp.value.trim())}“</span></button>`;
+    sug.querySelectorAll('[data-add]').forEach(b => b.onmousedown = b.onclick = e => { e.preventDefault(); heuteSet(d, y => { if (!y.ids.includes(b.dataset.add)) y.ids.push(b.dataset.add); }); heuteCard(box); });
+    sug.querySelector('[data-note]').onmousedown = sug.querySelector('[data-note]').onclick = e => { e.preventDefault(); const t = inp.value.trim(); if (t) heuteSet(d, y => y.notes.push(t)); heuteCard(box); };
+  };
+  inp.oninput = show;
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const f = sug.querySelector('[data-add]'); if (f) f.click(); } };
+  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { heuteSet(d, y => { y.ids = y.ids.filter(i => i !== b.dataset.rm); }); heuteCard(box); });
+  box.querySelectorAll('[data-rmn]').forEach(b => b.onclick = () => { heuteSet(d, y => { y.notes.splice(+b.dataset.rmn, 1); }); heuteCard(box); });
 }
 
 function summary(el) {
