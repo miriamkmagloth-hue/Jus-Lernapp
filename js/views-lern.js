@@ -17,6 +17,7 @@ let Dat = null;
 async function load() {
   const at = localStorage.getItem('akLernAt');
   if (D && at === Dat) return D;
+  if (Dat !== null && at !== Dat) session = null; // neue Lerndaten: alte Einheit verwerfen
   D = T.akLern(); Dat = at;
   if (!D) { await T.ensureTraining(); D = T.akLern(); }
   if (!D) return null;
