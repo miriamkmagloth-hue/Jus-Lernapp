@@ -123,7 +123,7 @@ export async function ensureTraining() {
     const data = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, k, buf.slice(12))));
     // Falllösungs-Skript nur lokal ablegen (groß, kommt auf jedem Gerät aus dem Paket)
     if (data.ak) { try { if ((+localStorage.getItem('akAt') || 0) < (data.at || 0) || !localStorage.getItem('akSkript')) { localStorage.setItem('akSkript', JSON.stringify(data.ak)); localStorage.setItem('akAt', String(data.at || 0)); window.__akUpdated = true; } } catch (e) { console.warn('Skript', e); } delete data.ak; }
-    if (data.lern) { try { if ((+localStorage.getItem('akLernAt') || 0) < (data.at || 0) || !localStorage.getItem('akLern')) { localStorage.setItem('akLern', JSON.stringify(data.lern)); localStorage.setItem('akLernAt', String(data.at || 0)); } } catch (e) { console.warn('Lernprogramm', e); } delete data.lern; }
+    if (data.lern) { try { if ((+localStorage.getItem('akLernAt') || 0) < (data.at || 0) || !localStorage.getItem('akLern')) { localStorage.setItem('akLern', JSON.stringify(data.lern)); localStorage.setItem('akLernAt', String(data.at || 0)); window.__lernUpdated = true; } } catch (e) { console.warn('Lernprogramm', e); } delete data.lern; }
     if (sub.training && (sub.training.at || 0) >= (data.at || 0)) return false;
     store.update(s => { const x = s.subjects.find(y => y.id === sub.id); x.training = data; if (!s.progress.fkFocus) s.progress.fkFocus = []; });
     return true;

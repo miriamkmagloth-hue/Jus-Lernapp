@@ -13,9 +13,11 @@ const KLAUSUR = '2027-01-07';
 let D = null, items = [], byId = new Map();
 let session = null;
 
+let Dat = null;
 async function load() {
-  if (D) return D;
-  D = T.akLern();
+  const at = localStorage.getItem('akLernAt');
+  if (D && at === Dat) return D;
+  D = T.akLern(); Dat = at;
   if (!D) { await T.ensureTraining(); D = T.akLern(); }
   if (!D) return null;
   items = [
