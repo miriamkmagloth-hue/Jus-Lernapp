@@ -118,7 +118,7 @@ export async function lernHome(el) {
         <a class="btn secondary small" href="#/lernen/start/fall">⚖️ Nur Mini-Fälle</a>
         <a class="btn secondary small" href="#/lernen/start/puzzle">🧩 Nur Prüfschemata</a>
         ${w.length ? `<a class="btn secondary small" href="#/lernen/start/fehler">🔁 Meine Fehler (${w.length})</a>` : ''}
-        <a class="btn ghost small" href="#/skript-ak">📘 Skript</a>
+        <a class="btn ghost small" href="#/skript-ak">📘 Skript</a><a class="btn ghost small" href="#/skript-ak/k15">⚡ Kurzfassung</a><a class="btn ghost small" href="#/skript-ak/k16">📋 Schemata kompakt</a>
       </div>
     </div>
 
@@ -255,5 +255,5 @@ export async function lernCard(box) {
   const all = stats(items), [ic, il] = ampel(all);
   box.innerHTML = `<div class="card pastel-card pc-0 lern-hero"><div class="row between" style="align-items:flex-start"><div><h3 style="margin:0">🧠 Lernen</h3><div class="small muted">${ic} ${il} · ${all.mastered}/${all.total} sitzen${all.acc != null ? ` · ${all.acc} % richtig` : ''}</div></div><div class="lern-days"><b>${daysLeft()}</b><span>Tage</span></div></div>
     <div class="lern-bar"><span style="width:${all.pct}%"></span></div>
-    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn" href="#/lernen/start/mix">▶ 5 Minuten lernen</a><a class="btn secondary small" href="#/lernen">📊 Lernstand</a><a class="btn secondary small" href="#/skript-ak">📘 Skript</a></div></div>`;
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn" href="#/lernen/start/mix">▶ 5 Minuten lernen</a><a class="btn secondary small" href="#/lernen">📊 Lernstand</a><a class="btn secondary small" href="#/skript-ak">📘 Skript</a><a class="btn secondary small" href="#/skript-ak/k15">⚡ Kurzfassung</a><a class="btn secondary small" href="#/skript-ak/k16">📋 Schemata</a></div></div>`;
 }
