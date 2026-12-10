@@ -117,7 +117,7 @@ export async function lernHome(el) {
       <a class="btn lern-big" href="#/lernen/start/mix">▶ 5 Minuten lernen <span>10 Aufgaben${chosenG().length ? ' · nur ' + gs.filter(isOn).length + ' gewählte Gebiete' : ''}</span></a>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <a class="btn secondary small" href="#/lernen/start/fall">⚖️ Nur Mini-Fälle</a>
-        <a class="btn secondary small" href="#/lernen/start/puzzle">🧩 Nur Prüfschemata</a>
+        <a class="btn secondary small" href="#/lernen/start/puzzle">📋 Nur Prüfschemata</a>
         ${w.length ? `<a class="btn secondary small" href="#/lernen/start/fehler">🔁 Meine Fehler (${w.length})</a>` : ''}
         <a class="btn ghost small" href="#/skript-ak">📘 Skript</a><a class="btn ghost small" href="#/skript-ak/k15">⚡ Kurzfassung</a><a class="btn ghost small" href="#/skript-ak/k16">📋 Schemata kompakt</a>
       </div>
@@ -209,30 +209,29 @@ function fall(el, c, head) {
 }
 
 function puzzle(el, p, head) {
-  const pool = shuffle(p.steps.map((t, k) => ({ t, k })));
-  let chosen = [];
-  const draw = (checked = false) => {
-    const left = pool.filter(x => !chosen.includes(x));
-    const ok = checked && chosen.every((x, i) => x.k === i);
+  // Prüfschema aktiv abrufen: erst selbst überlegen, dann Schritt für Schritt aufdecken und selbst bewerten
+  let shown = 0;
+  const n = p.steps.length;
+  const draw = () => {
+    const done = shown >= n;
     el.innerHTML = `<div class="lern">${head}
-      <div class="card pastel-card pc-1"><div class="tiny muted">${ICON[p.g] || ''} ${esc(p.g)} · Prüfschema</div><h3 style="margin:4px 0">${esc(p.title)}</h3>
+      <div class="card pastel-card pc-1"><div class="tiny muted">${ICON[p.g] || ''} ${esc(p.g)} · Prüfschema abrufen</div><h3 style="margin:4px 0">${esc(p.title)}</h3>
         ${p.who ? `<div class="who-chip">${esc(p.who)}</div>` : ''}
         ${p.law ? `<div class="tiny muted" style="margin:4px 0">📜 Ableiten aus: ${esc(p.law)}</div>` : ''}
-        <div class="small">Tippe die Prüfschritte in der <strong>richtigen Reihenfolge</strong> an.</div></div>
-      <div class="card"><div class="tiny muted">Deine Reihenfolge</div>
-        <ol class="lern-order">${chosen.map((x, i) => `<li class="${checked ? (x.k === i ? 'ok' : 'bad') : ''}" data-back="${i}"><span class="nr">${i + 1}</span>${esc(x.t)}</li>`).join('') || '<li class="tiny muted" style="list-style:none">– noch leer –</li>'}</ol>
-        ${checked ? '' : `<div class="tiny muted" style="margin-top:8px">Zur Auswahl</div><div class="lern-pool">${left.map(x => `<button class="lern-chip" data-pick="${x.k}">${esc(x.t)}</button>`).join('')}</div>`}
-        <div data-fb>${checked ? `<div class="lern-fb ${ok ? 'ok' : 'bad'}"><b>${ok ? '✓ Alles in der richtigen Reihenfolge.' : '✗ So ist es richtig:'}</b>
-          <ol class="lern-sol">${p.steps.map((t, i) => `<li><span class="nr">${i + 1}</span><b>${esc(t)}</b>${p.d && p.d[i] ? `<div class="tiny muted">${esc(p.d[i])}</div>` : ''}</li>`).join('')}</ol></div>
-          <div class="row between" style="margin-top:10px"><a class="btn ghost small" href="#/skript-ak/${encodeURIComponent(p.anchor)}">📘 Im Skript</a><button class="btn" data-go>Weiter ›</button></div>`
-          : (left.length ? '' : '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn secondary small" data-reset>↺ neu</button><button class="btn" data-check>Prüfen</button></div>')}</div>
+        <div class="small">Sag dir die <strong>${n} Prüfschritte</strong> zuerst selbst auf (oder leite sie aus dem Gesetz ab). Dann deck Schritt für Schritt auf und vergleiche.</div></div>
+      <div class="card"><ol class="lern-rec">${p.steps.map((t, i) => i < shown
+        ? `<li class="on"><span class="nr">${i + 1}</span><div><b>${esc(t)}</b>${p.d && p.d[i] ? `<div class="small muted">${esc(p.d[i])}</div>` : ''}</div></li>`
+        : `<li><span class="nr">${i + 1}</span><div class="muted">?</div></li>`).join('')}</ol>
+        ${done ? `<div class="tiny muted" style="margin-top:10px">Wie gut wusstest du es?</div>
+          <div class="lern-rate"><button class="btn" data-r="ok">✓ Alles gewusst</button><button class="btn secondary" data-r="teil">~ Teilweise</button><button class="btn secondary" data-r="nein">✗ Nicht gewusst</button></div>
+          <div style="margin-top:8px"><a class="btn ghost small" href="#/skript-ak/${encodeURIComponent(p.anchor)}">📘 Im Skript</a></div>`
+        : `<div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn secondary small" data-all>Alle aufdecken</button><button class="btn" data-one>Schritt ${shown + 1} aufdecken</button></div>`}
       </div></div>`;
-    if (!checked) {
-      el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { chosen.push(pool.find(x => x.k === +b.dataset.pick)); draw(); });
-      el.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { chosen = chosen.slice(0, +b.dataset.back); draw(); });
-      const c = el.querySelector('[data-check]'); if (c) c.onclick = () => draw(true);
-      const r = el.querySelector('[data-reset]'); if (r) r.onclick = () => { chosen = []; draw(); };
-    } else el.querySelector('[data-go]').onclick = () => { next(ok, p); lernSession(el); };
+    if (done) el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { next(b.dataset.r === 'ok', p); lernSession(el); });
+    else {
+      el.querySelector('[data-one]').onclick = () => { shown++; draw(); const l = el.querySelectorAll('.lern-rec li.on'); l[l.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+      el.querySelector('[data-all]').onclick = () => { shown = n; draw(); };
+    }
   };
   draw();
 }
