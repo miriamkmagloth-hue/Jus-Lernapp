@@ -221,13 +221,6 @@ async function start() {
   }
   // Trainingskarten laden bzw. aktualisieren
   import('./training.js').then(T => T.ensureTraining()).then(ch => { if (window.__akUpdated && location.hash.startsWith('#/skript-ak')) { const y = scrollY; render(true); setTimeout(() => scrollTo(0, y), 400); } else if (ch || (window.__lernUpdated && location.hash.startsWith('#/lernen'))) softRender(); }).catch(() => {});
-  // Beim Zurückkehren in die App (max. alle 5 Min) neue Lerndaten holen
-  let lastTrain = Date.now();
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || Date.now() - lastTrain < 300000) return;
-    lastTrain = Date.now();
-    import('./training.js').then(T => T.ensureTraining()).then(ch => { if (window.__lernUpdated && location.hash.startsWith('#/lernen')) { window.__lernUpdated = false; softRender(); } else if (ch) softRender(); }).catch(() => {});
-  });
   // Hintergrund-Aufträge (Lehrbücher) abholen – auch wenn die App zwischendurch zu war
   const poll = () => pollBatches((b, ok, failed) => { toast(`„${b.title}“: ${ok} Kapitel fertig${failed ? `, ${failed} fehlgeschlagen` : ''}`, 6000); softRender(); }).catch(e => console.warn(e));
   setTimeout(poll, 3000);
