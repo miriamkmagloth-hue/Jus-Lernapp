@@ -10,7 +10,7 @@ const GEBIETE = ['Allgemeiner Teil & Vertrag', 'Leistungsstörungen', 'Schadener
 const ICON = { 'Allgemeiner Teil & Vertrag': '📝', 'Leistungsstörungen': '⏰', 'Schadenersatz': '🩹', 'Bereicherung & GoA': '↩️', 'Zession, Aufrechnung, Bürgschaft': '🔗', 'Sachenrecht': '🏠', 'Familienrecht': '💍', 'Erbrecht': '📜', 'Grundlagen': '🧭' };
 const KLAUSUR = '2027-01-07';
 
-let D = null, items = [], byId = new Map();
+let D = null, items = [], byId = new Map(), kern = [], kernOf = new Map();
 let session = null;
 
 let Dat = null;
@@ -28,6 +28,9 @@ async function load() {
   const pz = new Map(D.puzzles.map(p => [p.id, p]));
   for (const g of D.guided || []) { const p = pz.get(g.schema); if (p) items.push({ ...g, kind: 'guided', title: p.title + ' – am Fall', g: p.g, a: p.anchor, sch: p }); }
   byId = new Map(items.map(i => [i.id, i]));
+  kern = D.kern || []; kernOf = new Map();
+  for (const t of kern) { for (const id of [...t.ids, ...t.sch]) if (!kernOf.has(id)) kernOf.set(id, t.k); }
+  for (const i of items) i.kk = kernOf.get(i.id) || null;
   return D;
 }
 const prog = () => store.state.progress.lern || {};
@@ -79,9 +82,16 @@ function weak() {
 const daysLeft = () => Math.max(0, Math.ceil((new Date(KLAUSUR + 'T08:00:00') - Date.now()) / DAY));
 
 // ---------- Auswahl für eine Einheit ----------
-function pick({ kind = 'mix', g = null, n = 10, ids = null } = {}) {
+function pick({ kind = 'mix', g = null, n = 10, ids = null, kernOnly = false } = {}) {
   const now = Date.now();
-  let pool = items.filter(i => (kind === 'mix' ? i.kind !== 'puzzle' : i.kind === kind) && (g ? i.g === g : (ids || isOn(i.g))) && (!ids || ids.includes(i.id)));
+  let pool = items.filter(i => (kind === 'mix' ? i.kind !== 'puzzle' : i.kind === kind) && (kernOnly ? i.kk : g ? i.g === g : (ids || isOn(i.g))) && (!ids || ids.includes(i.id)));
+  if (kernOnly) { // etwa die Hälfte Erbrecht
+    const erb = pool.filter(i => i.g === 'Erbrecht'), oth = pool.filter(i => i.g !== 'Erbrecht');
+    const ord = l => { const due = shuffle(l.filter(i => stOf(i.id) && stOf(i.id).due <= now)).sort((a, b) => stOf(a.id).b - stOf(b.id).b);
+      return [...due, ...shuffle(l.filter(i => !stOf(i.id))), ...shuffle(l.filter(i => stOf(i.id) && stOf(i.id).due > now)).sort((a, b) => stOf(a.id).due - stOf(b.id).due)]; };
+    const e = ord(erb).slice(0, Math.ceil(n / 2)), o = ord(oth).slice(0, n - e.length);
+    return shuffle([...e, ...o]);
+  }
   if (ids) return shuffle(pool).slice(0, n);
   const due = shuffle(pool.filter(i => stOf(i.id) && stOf(i.id).due <= now)).sort((a, b) => stOf(a.id).b - stOf(b.id).b);
   // neue Aufgaben: schwache und noch nicht geübte Gebiete zuerst, Erbrecht etwas häufiger
@@ -96,6 +106,38 @@ function pick({ kind = 'mix', g = null, n = 10, ids = null } = {}) {
   }
   // nicht zwei Aufgaben zum selben Skript-Abschnitt hintereinander, soweit möglich
   return out.slice(0, n);
+}
+
+// Thema: erst das Schema zum Durchlesen, dann die Fälle dazu
+function themaQueue(keys) {
+  const q = [];
+  for (const k of keys) { const t = kern.find(x => x.k === k); if (!t) continue;
+    const sch = t.sch.map(id => byId.get(id)).filter(Boolean);
+    const first = sch.find(p => !stOf(p.id)) || sch[0]; if (first) q.push(first);
+    shuffle(t.ids.map(id => byId.get(id)).filter(Boolean)).forEach(c => q.push(c)); }
+  return q;
+}
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function planInfo() {
+  const P = D.plan || [], t = todayStr();
+  const heute = P.find(x => x.d === t);
+  if (heute) return { day: heute, today: true };
+  return { day: P.find(x => x.d > t) || null, today: false };
+}
+const fmtLong = d => new Date(d + 'T12:00:00').toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' });
+const kernItems = () => kern.flatMap(t => t.ids).map(id => byId.get(id)).filter(Boolean);
+const GI = { Erbrecht: '📜', Schuldrecht: '🩹', Sachenrecht: '🏠' };
+function planCard() {
+  const { day, today } = planInfo(); if (!day) return '';
+  const ts = day.k.map(k => kern.find(t => t.k === k)).filter(Boolean);
+  return `<div class="card pastel-card pc-3 plan-card"><div class="tiny muted">📅 ${today ? 'Heute laut Plan' : 'Heute frei · nächster Lerntag: ' + fmtLong(day.d)}</div>
+    <div class="plan-ts">${ts.map(t => `<a class="hc" href="#/lernen/start/thema/${t.k}">${GI[t.grp] || ''} ${esc(t.t)}</a>`).join('')}</div>
+    ${today ? `<a class="btn" href="#/lernen/start/plan/${day.d}">▶ Plan von heute festigen <span class="tiny">(${themaQueue(day.k).length} Karten)</span></a>` : `<div class="small muted">Du kannst schon reinschnuppern – musst du aber nicht.</div>`}</div>`;
+}
+function kernBlock() {
+  return ['Erbrecht', 'Schuldrecht', 'Sachenrecht'].map(grp => { const ts = kern.filter(t => t.grp === grp); const s = stats(ts.flatMap(t => t.ids).map(id => byId.get(id)).filter(Boolean));
+    return `<div class="card kern-grp ${grp === 'Erbrecht' ? 'erb' : ''}"><div class="row between"><h3 style="margin:0">${GI[grp]} ${grp}${grp === 'Erbrecht' ? ' <span class="tiny muted">· Schwerpunkt</span>' : ''}</h3><span class="tiny muted">${s.mastered}/${s.total} sitzen</span></div>
+    <ul class="kern-list">${ts.map(t => { const ks = stats(t.ids.map(id => byId.get(id)).filter(Boolean)), [a] = ampel(ks); return `<li><a href="#/lernen/start/thema/${t.k}"><span class="kern-a">${a}</span><span class="kern-t">${esc(t.t)}</span><span class="tiny muted">${ks.mastered}/${ks.total}</span><span class="kern-go">›</span></a></li>`; }).join('')}</ul></div>`; }).join('');
 }
 
 // ---------- Startseite des Lernprogramms ----------
@@ -113,27 +155,37 @@ export async function lernHome(el) {
     ${session && session.i < session.q.length ? `<a class="btn lern-resume" href="#/lernen/einheit">▶ Einheit fortsetzen (${session.i + 1}/${session.q.length})</a>` : ''}
     <div class="card pastel-card pc-0 lern-hero">
       <div class="row between" style="align-items:flex-start">
-        <div><h2 style="margin:0">Aktiv wiederholen</h2><div class="small muted">Mini-Fälle und Prüfschemata aus deinem Skript – ohne Gesetzestext.</div></div>
+        <div><h2 style="margin:0">Kernthemen üben</h2><div class="small muted">Nur das, was Riedler immer wieder prüft – etwa die Hälfte Erbrecht.</div></div>
         <div class="lern-days"><b>${daysLeft()}</b><span>Tage bis zur Klausur</span></div>
       </div>
-      <a class="btn lern-big" href="#/lernen/start/mix">▶ 5 Minuten lernen <span>10 Aufgaben${chosenG().length ? ' · nur ' + gs.filter(isOn).length + ' gewählte Gebiete' : ''}</span></a>
+      <a class="btn lern-big" href="#/lernen/start/kern">▶ 5 Minuten Kernthemen <span>10 Mini-Fälle · davon 5 Erbrecht</span></a>
+      ${kern.length ? (() => { const s = stats(kernItems()); return `<div class="lern-bar"><span style="width:${s.pct}%"></span></div><div class="tiny muted" style="margin:-2px 0 10px">${s.mastered} von ${s.total} Kern-Fällen sitzen${s.acc != null ? ` · ${s.acc} % richtig` : ''}</div>`; })() : ''}
       <div class="row" style="gap:8px;flex-wrap:wrap">
-        <a class="btn secondary small" href="#/lernen/start/fall">⚖️ Nur Mini-Fälle</a>
-        ${items.some(i => i.kind === 'guided') ? `<a class="btn secondary small" href="#/lernen/start/guided">🧭 Schemata am Fall</a>` : ''}
         ${w.length ? `<a class="btn secondary small" href="#/lernen/start/fehler">🔁 Meine Fehler (${w.length})</a>` : ''}
         <a class="btn small" href="#/riedler">🎯 Riedler Vorbereitung</a><a class="btn ghost small" href="#/skript-ak">📘 Skript</a><a class="btn ghost small" href="#/skript-ak/k15">⚡ Kurzfassung</a><a class="btn ghost small" href="#/skript-ak/k16">📋 Schemata kompakt</a>
       </div>
     </div>
 
+    ${planCard()}
+
+    <h2>Die Kernthemen</h2>
+    <div class="small muted" style="margin:-4px 0 8px">Tipp ein Thema an: erst kurz das Schema lesen, dann die Fälle dazu.</div>
+    ${kernBlock()}
+
     <h2>📝 Heute gelernt</h2>
     <div class="card heute" data-heute></div>
 
-    <h2>Was willst du üben?</h2>
+    <details class="card lern-more"><summary><strong>Alle Themen</strong> <span class="tiny muted">– auch die, die du weglassen darfst</span></summary>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0">
+      <a class="btn secondary small" href="#/lernen/start/mix">▶ 5 Minuten alle Themen</a>
+      ${items.some(i => i.kind === 'guided') ? `<a class="btn secondary small" href="#/lernen/start/guided">🧭 Schemata am Fall</a>` : ''}
+    </div>
+    <h3>Was willst du üben?</h3>
     <div class="card"><div class="small muted" style="margin-bottom:8px">Tippe die Rechtsgebiete an, die in deinen Lerneinheiten vorkommen sollen. Abgewählte Gebiete kommen nicht mehr dran, bis du sie wieder einschaltest.</div>
       <div class="lern-sel">${gs.map(g => `<button class="lern-tg ${isOn(g) ? 'on' : ''}" data-tg="${esc(g)}">${isOn(g) ? '✓' : '＋'} ${ICON[g] || ''} ${esc(g)} <span class="tiny">(${items.filter(i => i.g === g).length})</span></button>`).join('')}</div>
       <div class="tiny muted" style="margin-top:8px">${chosenG().length ? `${gs.filter(isOn).length} von ${gs.length} Gebieten gewählt · <a href="#" data-allg>alle einschalten</a>` : 'Alle Gebiete sind gewählt.'}</div></div>
 
-    <h2>Mein Lernstand</h2>
+    <h3>Lernstand gesamt</h3>
     <div class="card lern-total">
       <div class="row between"><span>${ic} <strong>${il}</strong></span><span class="small muted">${all.seen} von ${all.total} Aufgaben geübt</span></div>
       <div class="lern-bar big"><span style="width:${all.pct}%"></span></div>
@@ -144,7 +196,7 @@ export async function lernHome(el) {
         <div class="row between"><span class="lern-gn">${ICON[g] || ''} ${esc(g)}</span><span class="tiny">${a} ${l}</span></div>
         <div class="lern-bar"><span style="width:${s.pct}%"></span></div>
         <div class="tiny muted">${s.mastered}/${s.total} sitzen${s.acc != null ? ` · ${s.acc} % richtig` : ''}${s.due ? ` · ${s.due} fällig` : ''}</div></a>`; }).join('')}
-    </div>
+    </div></details>
 
     <h2>Das solltest du dir noch anschauen</h2>
     ${w.length ? `<div class="card"><ul class="lern-weak">${w.map(({ i, x }) => `<li><div><div class="item-title">${esc(i.title)}</div><div class="tiny muted">${ICON[i.g] || ''} ${esc(i.g)} · ${i.kind === 'fall' ? 'Mini-Fall' : 'Prüfschema'} · ${x.bad}× falsch</div></div>
@@ -166,6 +218,9 @@ export async function lernStart(el, mode, arg) {
   if (mode === 'fehler') q = pick({ ids: weak().map(x => x.i.id), n: 10 });
   else if (mode === 'eins') q = [byId.get(arg)].filter(Boolean);
   else if (mode === 'heute') q = heuteQueue(arg);
+  else if (mode === 'kern') q = pick({ kernOnly: true });
+  else if (mode === 'thema') q = themaQueue([arg]);
+  else if (mode === 'plan') q = themaQueue(((D.plan || []).find(x => x.d === arg) || { k: [] }).k);
   else q = pick({ kind: ['fall', 'puzzle', 'guided'].includes(mode) ? mode : 'mix', g: arg || null });
   if (!q.length) { el.innerHTML = '<div class="card">Keine Aufgaben gefunden.</div>'; return; }
   session = { q, i: 0, res: [], again: new Set(), start: Date.now() };
@@ -328,16 +383,16 @@ function summary(el) {
     <div class="card pastel-card pc-0" style="text-align:center"><div style="font-size:2.4rem">${ok === firsts.length ? '🎉' : ok >= firsts.length * 0.7 ? '💪' : '🌱'}</div>
       <h2 style="margin:4px 0">${ok} von ${firsts.length} beim ersten Versuch richtig</h2><div class="small muted">${min} Minute${min > 1 ? 'n' : ''} · Falsches kommt in 10 Minuten bzw. morgen wieder</div></div>
     ${wrong.length ? `<div class="card"><h3 style="margin-top:0">Nochmal anschauen</h3><ul class="lern-weak">${wrong.map(i => `<li><div><div class="item-title">${esc(i.title)}</div><div class="tiny muted">${ICON[i.g] || ''} ${esc(i.g)}</div></div><a class="btn secondary small" href="#/skript-ak/${encodeURIComponent(i.a)}">📘 Skript</a></li>`).join('')}</ul></div>` : ''}
-    <div class="row" style="gap:8px;justify-content:center"><a class="btn" href="#/lernen/start/mix">▶ Noch 5 Minuten</a><a class="btn secondary" href="#/lernen">📊 Lernstand</a></div></div>`;
+    <div class="row" style="gap:8px;justify-content:center"><a class="btn" href="#/lernen/start/kern">▶ Noch 5 Minuten Kernthemen</a><a class="btn secondary" href="#/lernen">📊 Lernstand</a></div></div>`;
   session = null;
 }
 
 // Kleine Karte für die Übersicht
-export async function lernSummary() { if (!(await load())) return null; return stats(items.filter(i => isOn(i.g))); }
+export async function lernSummary() { if (!(await load())) return null; return kern.length ? stats(kernItems()) : stats(items.filter(i => isOn(i.g))); }
 export async function lernCard(box) {
   if (!(await load())) { box.innerHTML = ''; return; }
   const all = stats(items), [ic, il] = ampel(all);
   box.innerHTML = `<div class="card pastel-card pc-0 lern-hero"><div class="row between" style="align-items:flex-start"><div><h3 style="margin:0">🧠 Lernen</h3><div class="small muted">${ic} ${il} · ${all.mastered}/${all.total} sitzen${all.acc != null ? ` · ${all.acc} % richtig` : ''}</div></div><div class="lern-days"><b>${daysLeft()}</b><span>Tage</span></div></div>
     <div class="lern-bar"><span style="width:${all.pct}%"></span></div>
-    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn" href="#/lernen/start/mix">▶ 5 Minuten lernen</a><a class="btn secondary small" href="#/riedler">🎯 Riedler Vorbereitung</a><a class="btn secondary small" href="#/lernen">📊 Lernstand</a><a class="btn secondary small" href="#/skript-ak">📘 Skript</a><a class="btn secondary small" href="#/skript-ak/k15">⚡ Kurzfassung</a><a class="btn secondary small" href="#/skript-ak/k16">📋 Schemata</a></div></div>`;
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn" href="#/lernen/start/kern">▶ 5 Minuten Kernthemen</a><a class="btn secondary small" href="#/riedler">🎯 Riedler Vorbereitung</a><a class="btn secondary small" href="#/lernen">📊 Lernstand</a><a class="btn secondary small" href="#/skript-ak">📘 Skript</a><a class="btn secondary small" href="#/skript-ak/k15">⚡ Kurzfassung</a><a class="btn secondary small" href="#/skript-ak/k16">📋 Schemata</a></div></div>`;
 }
