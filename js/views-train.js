@@ -240,10 +240,10 @@ export async function homeWidget(box) {
 const TOPIC_AK = { vertrag: 'k3', willen: 'k3', vertretung: 'k3', verzug: 'k4', unmoegl: 'k4', gewl: 'k4', vertraege: 'k4', se: 'k5', gehilfen: 'k5', sebt: 'k5', ekhg: 'k5', phg: 'k5', bereicherung: 'k6', zession: 'k7', aufrechnung: 'k7', buergschaft: 'k7', anweisung: 'k7', eigentum: 'a-erwerb', ev: 'k8', pfand: 'a-pfand', grundbuch: 'k8', nachbar: 'k8', erbfolge: 'k10', testament: 'k10', pflichtteil: 'k10', erbschaft: 'k10' };
 export const akAnchorFor = t => TOPIC_AK[t] || null;
 export async function akView(el, anchor, doc = 'ak') {
-  const VORB = doc === 'vorb';
-  const getDoc = () => VORB ? T.akVorb() : T.akSkript();
-  const NK = VORB ? 'akVorbNotes' : 'akNotes';
-  setTitle(VORB ? 'Riedler Vorbereitung' : 'Falllösungs-Skript');
+  const VORB = doc === 'vorb', UEB = doc === 'ueb';
+  const getDoc = () => VORB ? T.akVorb() : UEB ? T.akUeb() : T.akSkript();
+  const NK = VORB ? 'akVorbNotes' : UEB ? 'akUebNotes' : 'akNotes';
+  setTitle(VORB ? 'Riedler Vorbereitung' : UEB ? 'Übung WS 26/27' : 'Falllösungs-Skript');
   let ak = getDoc();
   if (!ak) { el.innerHTML = '<div class="card small muted">Lade …</div>'; await T.ensureTraining(); ak = getDoc(); }
   if (!ak) { el.innerHTML = '<div class="card">Das Skript konnte nicht geladen werden – bitte App neu laden.</div>'; return; }

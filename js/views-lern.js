@@ -162,7 +162,7 @@ export async function lernHome(el) {
       ${kern.length ? (() => { const s = stats(kernItems()); return `<div class="lern-bar"><span style="width:${s.pct}%"></span></div><div class="tiny muted" style="margin:-2px 0 10px">${s.mastered} von ${s.total} Kern-Fällen sitzen${s.acc != null ? ` · ${s.acc} % richtig` : ''}</div>`; })() : ''}
       <div class="row" style="gap:8px;flex-wrap:wrap">
         ${w.length ? `<a class="btn secondary small" href="#/lernen/start/fehler">🔁 Meine Fehler (${w.length})</a>` : ''}
-        <a class="btn small" href="#/riedler">🎯 Riedler Vorbereitung</a><a class="btn ghost small" href="#/skript-ak">📘 Skript</a><a class="btn ghost small" href="#/skript-ak/k15">⚡ Kurzfassung</a><a class="btn ghost small" href="#/skript-ak/k16">📋 Schemata kompakt</a>
+        <a class="btn small" href="#/riedler">🎯 Riedler Vorbereitung</a><a class="btn secondary small" href="#/uebung">📂 Übung WS 26/27</a><a class="btn ghost small" href="#/skript-ak">📘 Skript</a><a class="btn ghost small" href="#/skript-ak/k15">⚡ Kurzfassung</a><a class="btn ghost small" href="#/skript-ak/k16">📋 Schemata kompakt</a>
       </div>
     </div>
 
@@ -171,6 +171,11 @@ export async function lernHome(el) {
     <h2>Die Kernthemen</h2>
     <div class="small muted" style="margin:-4px 0 8px">Tipp ein Thema an: erst kurz das Schema lesen, dann die Fälle dazu.</div>
     ${kernBlock()}
+
+    ${(D.ueb || []).length ? `<h2>📂 Übung WS 26/27</h2>
+    <div class="card pastel-card pc-1"><div class="small muted" style="margin-bottom:8px">Alle Übungsfälle aufgearbeitet: Lösung zum Aufklappen, Varianten, Formulierungen. Hier festigst du die Varianten als Mini-Fälle.</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><a class="btn" href="#/uebung">📖 Fallaufarbeitung öffnen</a><a class="btn secondary" href="#/lernen/start/ueb">▶ Alle Varianten üben</a></div>
+      <ul class="kern-list">${D.ueb.map(u => { const s = stats(u.ids.map(id => byId.get(id)).filter(Boolean)), [a] = ampel(s); return `<li><a href="#/lernen/start/ueb/${u.k}"><span class="kern-a">${a}</span><span class="kern-t">${esc(u.t)}</span><span class="tiny muted">${s.mastered}/${s.total}</span><span class="kern-go">›</span></a></li>`; }).join('')}</ul></div>` : ''}
 
     <h2>📝 Heute gelernt</h2>
     <div class="card heute" data-heute></div>
@@ -219,6 +224,7 @@ export async function lernStart(el, mode, arg) {
   else if (mode === 'eins') q = [byId.get(arg)].filter(Boolean);
   else if (mode === 'heute') q = heuteQueue(arg);
   else if (mode === 'kern') q = pick({ kernOnly: true });
+  else if (mode === 'ueb') q = shuffle(items.filter(i => i.kind === 'fall' && (arg ? i.ueb === arg : i.ueb)));
   else if (mode === 'thema') q = themaQueue([arg]);
   else if (mode === 'plan') q = themaQueue(((D.plan || []).find(x => x.d === arg) || { k: [] }).k);
   else q = pick({ kind: ['fall', 'puzzle', 'guided'].includes(mode) ? mode : 'mix', g: arg || null });
@@ -394,5 +400,5 @@ export async function lernCard(box) {
   const all = stats(items), [ic, il] = ampel(all);
   box.innerHTML = `<div class="card pastel-card pc-0 lern-hero"><div class="row between" style="align-items:flex-start"><div><h3 style="margin:0">🧠 Lernen</h3><div class="small muted">${ic} ${il} · ${all.mastered}/${all.total} sitzen${all.acc != null ? ` · ${all.acc} % richtig` : ''}</div></div><div class="lern-days"><b>${daysLeft()}</b><span>Tage</span></div></div>
     <div class="lern-bar"><span style="width:${all.pct}%"></span></div>
-    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn" href="#/lernen/start/kern">▶ 5 Minuten Kernthemen</a><a class="btn secondary small" href="#/riedler">🎯 Riedler Vorbereitung</a><a class="btn secondary small" href="#/lernen">📊 Lernstand</a><a class="btn secondary small" href="#/skript-ak">📘 Skript</a><a class="btn secondary small" href="#/skript-ak/k15">⚡ Kurzfassung</a><a class="btn secondary small" href="#/skript-ak/k16">📋 Schemata</a></div></div>`;
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn" href="#/lernen/start/kern">▶ 5 Minuten Kernthemen</a><a class="btn secondary small" href="#/riedler">🎯 Riedler Vorbereitung</a><a class="btn secondary small" href="#/uebung">📂 Übung WS 26/27</a><a class="btn secondary small" href="#/lernen">📊 Lernstand</a><a class="btn secondary small" href="#/skript-ak">📘 Skript</a><a class="btn secondary small" href="#/skript-ak/k15">⚡ Kurzfassung</a><a class="btn secondary small" href="#/skript-ak/k16">📋 Schemata</a></div></div>`;
 }
