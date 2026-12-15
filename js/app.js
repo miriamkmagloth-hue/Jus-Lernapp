@@ -35,6 +35,7 @@ const routes = [
   [/^#\/karten\/lernen\/([^/]+)$/, (el, mode) => import('./views-train.js').then(m => m.sessionView(el, mode)), 'karten'],
   [/^#\/karten\/thema\/([^/]+)$/, (el, id) => import('./views-train.js').then(m => m.topicView(el, id)), 'karten'],
   [/^#\/karten\/fehler$/, el => import('./views-train.js').then(m => m.fehlerList(el)), 'karten'],
+  [/^#\/riedler(?:\/([^/]+))?$/, (el, a) => import('./views-train.js').then(m => m.akView(el, a, 'vorb')), 'lernen'],
   [/^#\/skript-ak(?:\/([^/]+))?$/, (el, a) => import('./views-train.js').then(m => m.akView(el, a)), 'faecher'],
   [/^#\/import\/(.+)$/, (el, key) => import('./views-train.js').then(m => m.importView(el, key)), 'karten'],
   [/^#\/karten\/gesetz$/, el => import('./views-train.js').then(m => m.gesetzView(el)), 'karten'],
@@ -220,7 +221,7 @@ async function start() {
     }
   }
   // Trainingskarten laden bzw. aktualisieren
-  import('./training.js').then(T => T.ensureTraining()).then(ch => { if (window.__akUpdated && location.hash.startsWith('#/skript-ak')) { const y = scrollY; render(true); setTimeout(() => scrollTo(0, y), 400); } else if (ch || (window.__lernUpdated && location.hash.startsWith('#/lernen'))) softRender(); }).catch(() => {});
+  import('./training.js').then(T => T.ensureTraining()).then(ch => { if (window.__akUpdated && (location.hash.startsWith('#/skript-ak') || location.hash.startsWith('#/riedler'))) { const y = scrollY; render(true); setTimeout(() => scrollTo(0, y), 400); } else if (ch || (window.__lernUpdated && location.hash.startsWith('#/lernen'))) softRender(); }).catch(() => {});
   // Hintergrund-Aufträge (Lehrbücher) abholen – auch wenn die App zwischendurch zu war
   const poll = () => pollBatches((b, ok, failed) => { toast(`„${b.title}“: ${ok} Kapitel fertig${failed ? `, ${failed} fehlgeschlagen` : ''}`, 6000); softRender(); }).catch(e => console.warn(e));
   setTimeout(poll, 3000);

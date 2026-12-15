@@ -239,10 +239,13 @@ export async function homeWidget(box) {
 // ---------- Falllösungs-Skript (AK Riedler) ----------
 const TOPIC_AK = { vertrag: 'k3', willen: 'k3', vertretung: 'k3', verzug: 'k4', unmoegl: 'k4', gewl: 'k4', vertraege: 'k4', se: 'k5', gehilfen: 'k5', sebt: 'k5', ekhg: 'k5', phg: 'k5', bereicherung: 'k6', zession: 'k7', aufrechnung: 'k7', buergschaft: 'k7', anweisung: 'k7', eigentum: 'a-erwerb', ev: 'k8', pfand: 'a-pfand', grundbuch: 'k8', nachbar: 'k8', erbfolge: 'k10', testament: 'k10', pflichtteil: 'k10', erbschaft: 'k10' };
 export const akAnchorFor = t => TOPIC_AK[t] || null;
-export async function akView(el, anchor) {
-  setTitle('Falllösungs-Skript');
-  let ak = T.akSkript();
-  if (!ak) { el.innerHTML = '<div class="card small muted">Lade das Skript …</div>'; await T.ensureTraining(); ak = T.akSkript(); }
+export async function akView(el, anchor, doc = 'ak') {
+  const VORB = doc === 'vorb';
+  const getDoc = () => VORB ? T.akVorb() : T.akSkript();
+  const NK = VORB ? 'akVorbNotes' : 'akNotes';
+  setTitle(VORB ? 'Riedler Vorbereitung' : 'Falllösungs-Skript');
+  let ak = getDoc();
+  if (!ak) { el.innerHTML = '<div class="card small muted">Lade …</div>'; await T.ensureTraining(); ak = getDoc(); }
   if (!ak) { el.innerHTML = '<div class="card">Das Skript konnte nicht geladen werden – bitte App neu laden.</div>'; return; }
   if (!document.getElementById('akFonts')) { const l = document.createElement('link'); l.id = 'akFonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;700&display=swap'; document.head.appendChild(l); }
   el.innerHTML = `<div class="no-print ak-search">
@@ -322,7 +325,7 @@ export async function akView(el, anchor) {
   blocks.forEach((b, i) => { b.dataset.bi = i; });
   const KEYS = new Map(blocks.map(b => [b, b.textContent.replace(/\s+/g, ' ').trim()]));
   const keyOf = b => (KEYS.get(b) || '').slice(0, 90);
-  const notes = () => (store.state.progress.akNotes || []).filter(n => !n.deleted);
+  const notes = () => (store.state.progress[NK] || []).filter(n => !n.deleted);
   // Kommentar-Stelle finden – auch nach einem Skript-Update (Text leicht geändert, Absätze verschoben)
   const words = t => new Set((t.toLowerCase().match(/[\wäöüß§]{3,}/g) || []));
   const sim = (a, b) => { const A = words(a), B = words(b); if (!A.size || !B.size) return 0; let i = 0; for (const w of A) if (B.has(w)) i++; return i / Math.min(A.size, B.size); };
@@ -339,7 +342,7 @@ export async function akView(el, anchor) {
     if (b && (keyOf(b) !== n.key || +b.dataset.bi !== n.idx)) setTimeout(() => saveNote({ ...n, key: keyOf(b), idx: +b.dataset.bi, upd: n.upd }), 0);
     return b;
   }
-  const saveNote = n => store.update(s => { s.progress.akNotes ||= []; const i = s.progress.akNotes.findIndex(x => x.id === n.id); n.upd = Date.now(); if (i >= 0) s.progress.akNotes[i] = n; else s.progress.akNotes.push(n); });
+  const saveNote = n => store.update(s => { s.progress[NK] ||= []; const i = s.progress[NK].findIndex(x => x.id === n.id); n.upd = Date.now(); if (i >= 0) s.progress[NK][i] = n; else s.progress[NK].push(n); });
   function decorate() {
     main.querySelectorAll('.note-badge, .note-print').forEach(x => x.remove());
     main.querySelectorAll('mark.note-hl').forEach(m => m.replaceWith(document.createTextNode(m.textContent)));
